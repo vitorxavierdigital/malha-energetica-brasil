@@ -106,6 +106,10 @@
   transform: rotate(-45deg);
 }
 
+.facility-marker__icon--processamento_gas {
+  border-radius: 4px;
+}
+
 .facility-marker__icon--terminal_exportacao {
   border-radius: 8px;
 }

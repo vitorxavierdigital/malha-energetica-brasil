@@ -208,6 +208,15 @@ export const AssetInspector: React.FC<AssetInspectorProps> = ({
                 <div className="text-slate-600 leading-relaxed pt-1 border-t border-slate-200">
                   {selectedNode.offshoreSpec.subseaDetails}
                 </div>
+                <a
+                  href="https://atlantico-offshore.pages.dev/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-medium text-teal-800 hover:text-teal-950 pt-1"
+                >
+                  Fichas individuais no Atlântico Offshore
+                  <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                </a>
               </div>
             </div>
           )}
@@ -464,9 +473,35 @@ export const AssetInspector: React.FC<AssetInspectorProps> = ({
           </div>
         )}
 
-        {(selectedPipeline.connectionNote || selectedPipeline.sourceId) && (
+        {(selectedPipeline.pipelineClass || selectedPipeline.connectionNote || selectedPipeline.sourceId) && (
           <div className="bg-amber-50/70 border border-amber-200 rounded-lg p-3 space-y-1.5 text-[11px]">
-            <div className="font-semibold text-amber-950 text-xs">Conexão e fonte</div>
+            <div className="font-semibold text-amber-950 text-xs">Classe, conexão e fonte</div>
+            {selectedPipeline.pipelineClass && (
+              <div>
+                <span className="text-slate-500">Classe: </span>
+                <span className="font-medium text-slate-900">
+                  {{
+                    transporte: 'Transporte',
+                    transferencia: 'Transferência',
+                    escoamento: 'Escoamento',
+                    ilustrativa: 'Ligação ilustrativa/conceitual',
+                    misto: 'Misto (transporte/transferência)',
+                  }[selectedPipeline.pipelineClass]}
+                </span>
+                {selectedPipeline.classificationStatus && (
+                  <span className="text-slate-600">
+                    {' '}· {{
+                      confirmada: 'classificação confirmada',
+                      parcial: 'classificação parcial/agregado',
+                      nao_confirmada: 'classificação não confirmada',
+                    }[selectedPipeline.classificationStatus]}
+                  </span>
+                )}
+              </div>
+            )}
+            {selectedPipeline.officialIdentification && (
+              <div><span className="text-slate-500">Identificação oficial: </span><span className="text-slate-800">{selectedPipeline.officialIdentification}</span></div>
+            )}
             {selectedPipeline.connectionNote && <div className="text-slate-700 leading-relaxed">{selectedPipeline.connectionNote}</div>}
             {selectedPipeline.sourceId && <div><span className="text-slate-500">ID/autorização: </span><span className="text-slate-800">{selectedPipeline.sourceId}</span></div>}
             {selectedPipeline.baseDate && <div><span className="text-slate-500">Data-base: </span><span className="text-slate-800">{selectedPipeline.baseDate}</span></div>}
