@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { BookOpen, X } from 'lucide-react';
 
 /**
@@ -33,11 +34,12 @@ export const MethodologicalNote: React.FC = () => {
         <span className="sm:hidden">Fontes</span>
       </button>
 
-      {open && (
-        <div
-          className="fixed inset-0 z-[1200] flex items-center justify-center bg-slate-900/50 p-4"
-          onClick={() => setOpen(false)}
-        >
+      {open &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[1200] flex items-center justify-center bg-slate-900/50 p-4"
+            onClick={() => setOpen(false)}
+          >
           <div
             role="dialog"
             aria-modal="true"
@@ -115,8 +117,9 @@ export const MethodologicalNote: React.FC = () => {
               </div>
             </div>
           </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </>
   );
 };
