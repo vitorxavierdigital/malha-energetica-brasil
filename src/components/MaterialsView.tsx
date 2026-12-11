@@ -135,26 +135,40 @@ export const MaterialsView: React.FC = () => {
 
         <section className="bg-white border border-slate-200 rounded-lg p-5">
           <h2 className="text-sm font-semibold text-slate-900">
-            Como publicar o próximo estudo
+            Sobre o autor e propostas de consultoria
           </h2>
-          <ol className="mt-2 space-y-1.5 text-sm text-slate-600 leading-relaxed list-decimal list-inside">
-            <li>
-              <strong className="text-slate-800">PDF:</strong> coloque o
-              arquivo em <code className="font-mono bg-slate-100 px-1 py-0.5 rounded text-xs">public/materiais/</code> e
-              adicione uma entrada em{' '}
-              <code className="font-mono bg-slate-100 px-1 py-0.5 rounded text-xs">src/data/materiais.ts</code> com
-              o caminho <code className="font-mono bg-slate-100 px-1 py-0.5 rounded text-xs">/materiais/arquivo.pdf</code>.
-            </li>
-            <li>
-              <strong className="text-slate-800">Zenodo:</strong> adicione
-              uma entrada com o DOI completo — o link abre em nova aba e
-              exige internet.
-            </li>
-            <li>
-              Envie o commit para a branch de produção; a publicação é
-              refeita automaticamente.
-            </li>
-          </ol>
+          <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+            Consultoria independente em energia, logística e cadeia de
+            suprimentos.
+          </p>
+          <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+            Criei a Malha Energética Brasil para ajudar estudantes e
+            profissionais a entender que instalações um duto conecta e por
+            onde passa cada corredor — da refinaria e do ponto de entrega à
+            termelétrica, à estação de compressão e ao terminal de
+            exportação.
+          </p>
+          <h3 className="mt-4 text-sm font-semibold text-slate-900">
+            Serviços de consultoria
+          </h3>
+          <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+            Atuo em projetos de avaliação de mercado, análise de operações e
+            logística, estratégia de cadeia de suprimentos e entrada no
+            mercado brasileiro de óleo e gás. Para solicitar uma proposta,
+            envie o desafio, o prazo e o orçamento previsto. Os estudos
+            publicados acima mostram exemplos do meu trabalho.
+          </p>
+          <h3 className="mt-4 text-sm font-semibold text-slate-900">
+            O que o atlas mostra
+          </h3>
+          <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+            O cadastro traz 25 dutos, 14.736 km de extensão e 78 unidades —
+            refinarias, pontos de entrega, termelétricas, estações de
+            compressão, terminais de exportação e plataformas offshore. O
+            mapa usa contornos do IBGE (dados abertos). Traçados, capacidades
+            e o modelo 3D são uma visualização em plano geral, não dados
+            operacionais em tempo real.
+          </p>
         </section>
       </div>
     </div>
