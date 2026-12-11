@@ -106,6 +106,11 @@ export interface PipelineSegment {
   };
   path: LatLngPoint[];
   connectedNodeIds: string[];
+  /** Nota de conexão quando o vínculo não é conexão operacional confirmada. */
+  connectionNote?: string;
+  sourceId?: string;
+  baseDate?: string;
+  sourceUrl?: string;
 }
 
 export interface InfrastructureNode {
@@ -127,6 +132,15 @@ export interface InfrastructureNode {
   connectedPipelineIds: string[];
   connectedNodeIds: string[];
   description: string;
+  /** Função específica quando difere da categoria geral do marcador. */
+  functionLabel?: string;
+  /** Situação operacional/regulatória conforme a fonte indicada. */
+  status?: string;
+  /** ID/autorização na fonte oficial, quando houver. */
+  sourceId?: string;
+  /** Data-base da situação/capacidade (ISO). */
+  baseDate?: string;
+  sourceUrl?: string;
   offshoreSpec?: OffshorePlatformSpec;
   internationalSpec?: InternationalTradeSpec;
 }

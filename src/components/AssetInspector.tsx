@@ -164,6 +164,22 @@ export const AssetInspector: React.FC<AssetInspectorProps> = ({
             </div>
           </dl>
 
+          {(selectedNode.functionLabel || selectedNode.status || selectedNode.sourceId) && (
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-1.5 text-[11px]">
+              <div className="font-semibold text-slate-800 text-xs">Categoria, situação e fonte</div>
+              <div><span className="text-slate-500">Categoria: </span><span className="font-medium text-slate-900">{meta.label}</span></div>
+              {selectedNode.functionLabel && <div><span className="text-slate-500">Função: </span><span className="text-slate-800">{selectedNode.functionLabel}</span></div>}
+              {selectedNode.status && <div><span className="text-slate-500">Situação: </span><span className="font-medium text-slate-900">{selectedNode.status}</span></div>}
+              {selectedNode.sourceId && <div><span className="text-slate-500">ID/autorização: </span><span className="text-slate-800">{selectedNode.sourceId}</span></div>}
+              {selectedNode.baseDate && <div><span className="text-slate-500">Data-base: </span><span className="text-slate-800">{selectedNode.baseDate}</span></div>}
+              {selectedNode.sourceUrl && (
+                <a href={selectedNode.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-sky-700 hover:text-sky-900">
+                  Fonte oficial <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                </a>
+              )}
+            </div>
+          )}
+
           {selectedNode.offshoreSpec && (
             <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-2 text-xs">
               <div className="font-semibold text-slate-800">
@@ -445,6 +461,20 @@ export const AssetInspector: React.FC<AssetInspectorProps> = ({
               <span className="font-medium text-slate-900">Destino: </span>
               {selectedPipeline.internationalCorridor.destination}
             </div>
+          </div>
+        )}
+
+        {(selectedPipeline.connectionNote || selectedPipeline.sourceId) && (
+          <div className="bg-amber-50/70 border border-amber-200 rounded-lg p-3 space-y-1.5 text-[11px]">
+            <div className="font-semibold text-amber-950 text-xs">Conexão e fonte</div>
+            {selectedPipeline.connectionNote && <div className="text-slate-700 leading-relaxed">{selectedPipeline.connectionNote}</div>}
+            {selectedPipeline.sourceId && <div><span className="text-slate-500">ID/autorização: </span><span className="text-slate-800">{selectedPipeline.sourceId}</span></div>}
+            {selectedPipeline.baseDate && <div><span className="text-slate-500">Data-base: </span><span className="text-slate-800">{selectedPipeline.baseDate}</span></div>}
+            {selectedPipeline.sourceUrl && (
+              <a href={selectedPipeline.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-sky-700 hover:text-sky-900">
+                Fonte oficial <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+              </a>
+            )}
           </div>
         )}
 
