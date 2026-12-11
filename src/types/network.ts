@@ -8,9 +8,20 @@ export type BrazilRegion =
 
 export type PipelineKind = 'gasoduto' | 'oleoduto';
 
+/** Classe regulatória/funcional do trecho (ANP); 'misto' agrega classes distintas. */
+export type PipelineClass =
+  | 'transporte'
+  | 'transferencia'
+  | 'escoamento'
+  | 'ilustrativa'
+  | 'misto';
+
+export type ClassificationStatus = 'confirmada' | 'parcial' | 'nao_confirmada';
+
 export type FacilityType =
   | 'refinaria'
   | 'ponto_entrega'
+  | 'processamento_gas'
   | 'termeletrica'
   | 'estacao_compressao'
   | 'terminal_exportacao'
@@ -106,6 +117,11 @@ export interface PipelineSegment {
   };
   path: LatLngPoint[];
   connectedNodeIds: string[];
+  /** Classe ANP/funcional do trecho; registros agregados podem ser 'misto'. */
+  pipelineClass?: PipelineClass;
+  classificationStatus?: ClassificationStatus;
+  /** Denominação oficial ou agregado correspondente no cadastro. */
+  officialIdentification?: string;
   /** Nota de conexão quando o vínculo não é conexão operacional confirmada. */
   connectionNote?: string;
   sourceId?: string;

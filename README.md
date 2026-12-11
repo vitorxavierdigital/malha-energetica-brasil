@@ -14,7 +14,7 @@ Autoria: **Vitor Pereira Xavier** (SOWERMECHTY).
 ## O que o site tem
 
 - **Mapa Geral** — contornos do Brasil e das UFs (IBGE, dados abertos),
-  50 dutos e 140 instalações, com busca, filtros por região, tipo e
+  50 dutos e 155 instalações, com busca, filtros por região, tipo e
   corredor, seleção de instalação ou trecho, inspeção das conexões e
   isolamento da sub-rede conectada.
 - **Plataformas 3D** — visualizador Three.js das plataformas offshore.
@@ -73,7 +73,7 @@ src/
     NetworkDirectoryViews.tsx  # Tabela de Ativos e Corredores
     MaterialsView.tsx      # página Estudos e materiais
   data/
-    brazilEnergyNetwork.ts # cadastro: 50 dutos, 140 instalações (não alterar
+    brazilEnergyNetwork.ts # cadastro: 50 dutos, 155 instalações (não alterar
                            #   dados, coordenadas ou capacidades sem fonte)
     materiais.ts           # catálogo de estudos (começa vazio)
   three/                   # construção do modelo 3D

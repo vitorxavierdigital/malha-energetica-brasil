@@ -55,6 +55,25 @@ export const FacilityGlyph: React.FC<FacilityGlyphProps> = ({
           <path d="M18 12h4" />
         </svg>
       );
+    case 'processamento_gas':
+      return (
+        <svg
+          width={size}
+          height={size}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={className}
+          aria-hidden="true"
+        >
+          <path d="M9 3h6" />
+          <path d="M10 3v5l-5 9a2.4 2.4 0 0 0 2.1 3.6h9.8A2.4 2.4 0 0 0 19 17l-5-9V3" />
+          <path d="M7.5 15h9" />
+        </svg>
+      );
     case 'termeletrica':
       return (
         <svg

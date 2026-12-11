@@ -54,6 +54,7 @@ import {
 const DEFAULT_FACILITY_TYPES: Record<FacilityType, boolean> = {
   refinaria: true,
   ponto_entrega: true,
+  processamento_gas: true,
   termeletrica: true,
   estacao_compressao: true,
   terminal_exportacao: true,
@@ -447,6 +448,7 @@ export default function App() {
     const counts: Record<FacilityType, number> = {
       refinaria: 0,
       ponto_entrega: 0,
+      processamento_gas: 0,
       termeletrica: 0,
       estacao_compressao: 0,
       terminal_exportacao: 0,
