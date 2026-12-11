@@ -1,8 +1,16 @@
-import React, { lazy, Suspense, useCallback, useMemo, useState } from 'react';
+import React, {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { AssetInspector } from './components/AssetInspector';
 import { BrazilPipelineMap, CameraTarget } from './components/BrazilPipelineMap';
 import { MaterialsView } from './components/MaterialsView';
+import { MethodologicalNote } from './components/MethodologicalNote';
 import {
   AssetTableView,
   CorridorsOverview,
@@ -23,6 +31,8 @@ const CapacityAnalyticsView = lazy(() =>
   }))
 );
 import {
+  BRAZIL_REGIONS,
+  CORRIDOR_DEFINITIONS,
   INFRASTRUCTURE_NODES,
   PIPELINES,
   REGION_BOUNDS,
@@ -37,6 +47,7 @@ import {
   PipelineKind,
   PipelineSegment,
   ThermalFuelFilter,
+  ThermalFuelType,
   WorkspaceView,
 } from './types/network';
 
@@ -55,14 +66,177 @@ const DEFAULT_PIPELINE_KINDS: Record<PipelineKind, boolean> = {
   oleoduto: true,
 };
 
+// ---------------------------------------------------------------------------
+// Links compartilháveis: o estado selecionado é refletido nos parâmetros da
+// URL (ex.: ?regiao=Nordeste&ativo=ute-termoacu), para compartilhar um
+// recorte específico já aberto. Parâmetros: aba, regiao, corredor,
+// operador, combustivel e ativo. Valores inválidos são ignorados e o
+// estado padrão mantém a URL limpa, sem parâmetros.
+// ---------------------------------------------------------------------------
+
+const VALID_VIEWS: WorkspaceView[] = [
+  'mapa',
+  'plataformas3d',
+  'tabela',
+  'corredores',
+  'capacidade',
+  'materiais',
+];
+
+const VALID_OPERATOR_FILTERS: OperatorFilter[] = [
+  'Todos',
+  'Petrobras',
+  'NaoPetrobras',
+  'Internacional',
+];
+
+// Slugs estáveis para o parâmetro "combustivel" (os rótulos têm acentos,
+// espaços e barras).
+const THERMAL_FUEL_SLUGS: Record<ThermalFuelType, string> = {
+  'Gás Natural / GNL': 'gas-natural-gnl',
+  'Carvão Mineral': 'carvao-mineral',
+  'Óleo Combustível / Diesel': 'oleo-combustivel-diesel',
+};
+
+interface InitialUrlState {
+  view: WorkspaceView;
+  region: BrazilRegion | 'Todas';
+  corridor: CorridorId;
+  operator: OperatorFilter;
+  thermalFuel: ThermalFuelFilter;
+  nodeId: string | null;
+  pipelineId: string | null;
+  node3dId: string;
+  cameraTarget: CameraTarget | null;
+}
+
+function parseInitialUrlState(): InitialUrlState {
+  const fallback: InitialUrlState = {
+    view: 'mapa',
+    region: 'Todas',
+    corridor: 'all',
+    operator: 'Todos',
+    thermalFuel: 'Todos',
+    nodeId: null,
+    pipelineId: null,
+    node3dId: 'off-buzios',
+    cameraTarget: null,
+  };
+  if (typeof window === 'undefined') return fallback;
+
+  const params = new URLSearchParams(window.location.search);
+
+  const aba = params.get('aba');
+  const view: WorkspaceView =
+    aba && VALID_VIEWS.includes(aba as WorkspaceView)
+      ? (aba as WorkspaceView)
+      : 'mapa';
+
+  const regiao = params.get('regiao');
+  const region: BrazilRegion | 'Todas' =
+    regiao && BRAZIL_REGIONS.includes(regiao as BrazilRegion)
+      ? (regiao as BrazilRegion)
+      : 'Todas';
+
+  const corredor = params.get('corredor');
+  const corridor: CorridorId =
+    corredor &&
+    CORRIDOR_DEFINITIONS.some((definition) => definition.id === corredor)
+      ? (corredor as CorridorId)
+      : 'all';
+
+  const operador = params.get('operador');
+  const operator: OperatorFilter =
+    operador && VALID_OPERATOR_FILTERS.includes(operador as OperatorFilter)
+      ? (operador as OperatorFilter)
+      : 'Todos';
+
+  const combustivel = params.get('combustivel');
+  const thermalFuelEntry = (
+    Object.entries(THERMAL_FUEL_SLUGS) as [ThermalFuelType, string][]
+  ).find(([, slug]) => slug === combustivel);
+  const thermalFuel: ThermalFuelFilter = thermalFuelEntry
+    ? thermalFuelEntry[0]
+    : 'Todos';
+
+  const ativo = params.get('ativo');
+  const node = ativo
+    ? (INFRASTRUCTURE_NODES.find((n) => n.id === ativo) ?? null)
+    : null;
+  const pipeline =
+    !node && ativo
+      ? (PIPELINES.find((p) => p.id === ativo) ?? null)
+      : null;
+
+  // Enquadramento inicial: o ativo selecionado tem prioridade; depois o
+  // corredor; depois a região. Sem nenhum deles, o mapa abre na visão geral.
+  let cameraTarget: CameraTarget | null = null;
+  if (node) {
+    cameraTarget = { center: node.position, zoom: 7, nonce: 1 };
+  } else if (pipeline) {
+    cameraTarget = {
+      center: pipeline.path[0],
+      zoom: 6,
+      boundsPoints: pipeline.path,
+      nonce: 1,
+    };
+  } else if (corridor !== 'all') {
+    const thermalConnectedIds = new Set<string>();
+    INFRASTRUCTURE_NODES.forEach((n) => {
+      if (n.type === 'termeletrica') {
+        n.connectedPipelineIds.forEach((pid) => thermalConnectedIds.add(pid));
+      }
+    });
+    const corridorPipes =
+      corridor === 'parque-termeletrico'
+        ? PIPELINES.filter((p) => thermalConnectedIds.has(p.id))
+        : PIPELINES.filter((p) => p.corridorId === corridor);
+    const corridorNodes = INFRASTRUCTURE_NODES.filter((n) =>
+      n.corridorIds.includes(corridor)
+    );
+    const pts = [
+      ...corridorPipes.flatMap((p) => p.path),
+      ...corridorNodes.map((n) => n.position),
+    ];
+    if (pts.length > 1) {
+      cameraTarget = {
+        center: REGION_BOUNDS.Todas.center,
+        zoom: 5,
+        boundsPoints: pts,
+        nonce: 1,
+      };
+    }
+  } else if (region !== 'Todas') {
+    const target = REGION_BOUNDS[region];
+    cameraTarget = { center: target.center, zoom: target.zoom, nonce: 1 };
+  }
+
+  return {
+    view,
+    region,
+    corridor,
+    operator,
+    thermalFuel,
+    nodeId: node?.id ?? null,
+    pipelineId: pipeline?.id ?? null,
+    node3dId:
+      node && node.type === 'plataforma_offshore' ? node.id : 'off-buzios',
+    cameraTarget,
+  };
+}
+
 export default function App() {
-  const [activeView, setActiveView] = useState<WorkspaceView>('mapa');
+  // Estado inicial vindo dos parâmetros da URL (links compartilháveis).
+  const [initialUrlState] = useState<InitialUrlState>(parseInitialUrlState);
+  const [activeView, setActiveView] = useState<WorkspaceView>(
+    initialUrlState.view
+  );
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   // Filter states
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRegion, setSelectedRegion] = useState<BrazilRegion | 'Todas'>(
-    'Todas'
+    initialUrlState.region
   );
   const [activePipelineKinds, setActivePipelineKinds] = useState<
     Record<PipelineKind, boolean>
@@ -70,21 +244,67 @@ export default function App() {
   const [activeFacilityTypes, setActiveFacilityTypes] = useState<
     Record<FacilityType, boolean>
   >(DEFAULT_FACILITY_TYPES);
-  const [selectedCorridor, setSelectedCorridor] = useState<CorridorId>('all');
-  const [operatorFilter, setOperatorFilter] = useState<OperatorFilter>('Todos');
+  const [selectedCorridor, setSelectedCorridor] = useState<CorridorId>(
+    initialUrlState.corridor
+  );
+  const [operatorFilter, setOperatorFilter] = useState<OperatorFilter>(
+    initialUrlState.operator
+  );
   const [thermalFuelFilter, setThermalFuelFilter] =
-    useState<ThermalFuelFilter>('Todos');
+    useState<ThermalFuelFilter>(initialUrlState.thermalFuel);
 
   // Selection & Topology isolation
-  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-  const [selectedPipelineId, setSelectedPipelineId] = useState<string | null>(
-    null
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(
+    initialUrlState.nodeId
   );
-  const [selected3DNodeId, setSelected3DNodeId] = useState<string>('off-buzios');
+  const [selectedPipelineId, setSelectedPipelineId] = useState<string | null>(
+    initialUrlState.pipelineId
+  );
+  const [selected3DNodeId, setSelected3DNodeId] = useState<string>(
+    initialUrlState.node3dId
+  );
   const [isolateConnected, setIsolateConnected] = useState<boolean>(false);
 
   // Camera state
-  const [cameraTarget, setCameraTarget] = useState<CameraTarget | null>(null);
+  const [cameraTarget, setCameraTarget] = useState<CameraTarget | null>(
+    initialUrlState.cameraTarget
+  );
+
+  // Reflete aba, filtros e ativo selecionado na URL, sem recarregar e
+  // sem poluir o histórico. No estado padrão, a URL fica limpa.
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (activeView !== 'mapa') params.set('aba', activeView);
+    if (selectedRegion !== 'Todas') params.set('regiao', selectedRegion);
+    if (selectedCorridor !== 'all') params.set('corredor', selectedCorridor);
+    if (operatorFilter !== 'Todos') params.set('operador', operatorFilter);
+    if (thermalFuelFilter !== 'Todos') {
+      params.set('combustivel', THERMAL_FUEL_SLUGS[thermalFuelFilter]);
+    }
+    const ativo = selectedNodeId ?? selectedPipelineId;
+    if (ativo) params.set('ativo', ativo);
+
+    const query = params.toString();
+    const nextUrl =
+      window.location.pathname +
+      (query ? `?${query}` : '') +
+      window.location.hash;
+    const currentUrl =
+      window.location.pathname +
+      window.location.search +
+      window.location.hash;
+    if (nextUrl !== currentUrl) {
+      window.history.replaceState(null, '', nextUrl);
+    }
+  }, [
+    activeView,
+    selectedRegion,
+    selectedCorridor,
+    operatorFilter,
+    thermalFuelFilter,
+    selectedNodeId,
+    selectedPipelineId,
+  ]);
 
   const offshoreNodes = useMemo(
     () =>
@@ -479,6 +699,7 @@ export default function App() {
 
         {/* Zone 3: Single Primary Action */}
         <div className="flex items-center gap-2 shrink-0">
+          <MethodologicalNote />
           <button
             type="button"
             onClick={() => {
