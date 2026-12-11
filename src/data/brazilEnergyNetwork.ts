@@ -5723,10 +5723,10 @@ export const INFRASTRUCTURE_NODES: InfrastructureNode[] = [
     connectedPipelineIds: ['gas-ramal-sergipe'],
     connectedNodeIds: ['ute-porto-sergipe', 'intl-maritimo-gnl-importacao'],
     description:
-      'Terminal de GNL da Eneva em Barra dos Coqueiros/SE — ficha própria, distinta da UTE Porto de Sergipe I, que ele supre. Segundo a ANP (03/09/2026), é on-grid, conectado à TAG (PTR GNL SE); a situação operacional não é informada na tabela, portanto consta como Não confirmado. Posição aproximada; ligações no mapa são ilustrativas.',
+      'Terminal de GNL da Eneva em Barra dos Coqueiros/SE — ficha própria, distinta da UTE Porto de Sergipe I, que ele supre. Segundo a ANP (03/09/2026), é on-grid, conectado à TAG (PTR GNL SE); a situação operacional não é informada na tabela. Segundo a ANP (NT 84/2026), no último trimestre de 2025 era o único terminal privado de GNL atuando como ofertante na malha integrada. Posição aproximada; ligações no mapa são ilustrativas.',
     functionLabel: 'Terminal de regaseificação de GNL (on-grid, TAG)',
-    status: 'Não confirmado (situação não informada na tabela ANP de 03/09/2026)',
-    sourceId: 'ANP Id 6 — Autorização 615/2024',
+    status: 'Em operação — ofertante na malha integrada (ANP NT 84/2026; tabela ANP 03/09/2026 não informa situação)',
+    sourceId: 'ANP Id 6 — Autorização 615/2024; ANP NT 84/2026/SDC, §71–72; Autorização SIM-ANP nº 280/2026 (DOU 28/05/2026, retif. 22/06/2026)',
     baseDate: '2026-09-03',
     sourceUrl: 'https://www.gov.br/anp/pt-br/assuntos/movimentacao-estocagem-e-comercializacao-de-gas-natural/terminais-de-gas-natural-liquefeito-1/terminais-de-gas-natural-liquefeito',
   },

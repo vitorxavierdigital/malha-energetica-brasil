@@ -4,6 +4,7 @@ import React, {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { SlidersHorizontal, X } from 'lucide-react';
@@ -314,6 +315,70 @@ export default function App() {
       ),
     []
   );
+
+  // Agrupamentos offshore dentro do recorte de região/corredor/operadora.
+  // A seleção do 3D acompanha esse recorte: sem isso, abrir um link com
+  // corredor ativo (ex.: ?corredor=nordeste-tag) mostrava no 3D um polo
+  // de outra bacia, fora do filtro.
+  const offshoreInFilter = useMemo(
+    () =>
+      offshoreNodes.filter((n) => {
+        if (selectedRegion !== 'Todas' && n.region !== selectedRegion) {
+          return false;
+        }
+        if (
+          selectedCorridor !== 'all' &&
+          !n.corridorIds.includes(selectedCorridor)
+        ) {
+          return false;
+        }
+        if (
+          operatorFilter !== 'Todos' &&
+          resolveOperatorScope(n.operator, n.operatorScope, n.region) !==
+            operatorFilter
+        ) {
+          return false;
+        }
+        return true;
+      }),
+    [offshoreNodes, selectedRegion, selectedCorridor, operatorFilter]
+  );
+
+  const hasScopeFilter =
+    selectedRegion !== 'Todas' ||
+    selectedCorridor !== 'all' ||
+    operatorFilter !== 'Todos';
+
+  // Sincroniza a seleção do 3D quando o recorte muda (inclusive na
+  // abertura por link compartilhável). Não roda quando o usuário escolhe
+  // outro polo manualmente no seletor do 3D — a escolha dele prevalece.
+  const lastScopeKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    const scopeKey = `${selectedRegion}|${selectedCorridor}|${operatorFilter}`;
+    if (lastScopeKeyRef.current === scopeKey) return;
+    lastScopeKeyRef.current = scopeKey;
+    if (!hasScopeFilter) return;
+    if (offshoreInFilter.some((n) => n.id === selected3DNodeId)) return;
+    if (offshoreInFilter.length > 0) {
+      setSelected3DNodeId(offshoreInFilter[0].id);
+    }
+  }, [
+    selectedRegion,
+    selectedCorridor,
+    operatorFilter,
+    hasScopeFilter,
+    offshoreInFilter,
+    selected3DNodeId,
+  ]);
+
+  // Recorte sem nenhum agrupamento offshore: mantém a seleção atual,
+  // mas avisa no 3D que ela está fora do filtro.
+  const platform3DFilterNotice =
+    hasScopeFilter &&
+    offshoreInFilter.length === 0 &&
+    !offshoreInFilter.some((n) => n.id === selected3DNodeId)
+      ? 'Nenhum agrupamento offshore está dentro do filtro atual (região/corredor/operadora). O polo exibido está fora do recorte — limpe o filtro na barra lateral para voltar à visão completa.'
+      : null;
 
   // (O mapa Leaflet não usa provedor externo, chave de API ou quota —
   // ver BrazilPipelineMap.)
@@ -653,25 +718,27 @@ export default function App() {
   return (
     <div className="h-screen w-screen flex flex-col overflow-hidden bg-slate-50 text-slate-900">
       {/* Three-Zone Top Bar */}
-      <header className="h-14 shrink-0 bg-white border-b border-slate-200 px-4 lg:px-6 flex items-center justify-between gap-8 z-30">
+      <header className="h-14 shrink-0 bg-white border-b border-slate-200 px-4 lg:px-6 flex items-center justify-between gap-4 xl:gap-8 z-30">
         {/* Zone 1: Single-line Brand Wordmark */}
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-3 min-w-0 shrink">
           <button
             type="button"
             onClick={() => setMobileFiltersOpen((prev) => !prev)}
-            className="lg:hidden p-2 -ml-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md"
+            className="lg:hidden p-2 -ml-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md shrink-0"
             aria-label="Abrir filtros da rede"
           >
             <SlidersHorizontal className="w-4 h-4" />
           </button>
-          <span className="text-base lg:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 font-display">
+          <span className="text-base lg:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap truncate font-display">
             Malha Energética Brasil
           </span>
         </div>
 
-        {/* Zone 2: Clean Text Navigation Links */}
+        {/* Zone 2: Clean Text Navigation Links — só em telas largas; abaixo
+            de xl as abas vão para a faixa rolável sob o cabeçalho, para a
+            marca e as abas nunca se sobreporem (notebook ~1366px). */}
         <nav
-          className="hidden md:flex items-center gap-6 text-sm font-medium"
+          className="hidden xl:flex items-center gap-5 2xl:gap-6 text-sm font-medium min-w-0 overflow-x-auto"
           aria-label="Modos de visualização"
         >
           {(
@@ -715,8 +782,9 @@ export default function App() {
         </div>
       </header>
 
-      {/* Mobile Secondary View Switcher (only on small screens) */}
-      <div className="flex md:hidden border-b border-slate-200 bg-white px-4 py-1.5 gap-4 overflow-x-auto text-xs font-medium shrink-0">
+      {/* Secondary View Switcher (abaixo de xl, onde a nav do cabeçalho
+          não cabe sem sobrepor a marca) */}
+      <div className="flex xl:hidden border-b border-slate-200 bg-white px-4 py-1.5 gap-4 overflow-x-auto text-xs font-medium shrink-0">
         {(
           [
             { id: 'mapa', label: 'Mapa Geral' },
@@ -941,6 +1009,7 @@ export default function App() {
                 offshoreNodes={offshoreNodes}
                 selectedNodeId={selected3DNodeId}
                 onSelectNodeId={setSelected3DNodeId}
+                filterNotice={platform3DFilterNotice}
                 onLocateOnMap={(node) => {
                   setActiveView('mapa');
                   handleSelectNode(node);

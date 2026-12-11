@@ -18,6 +18,9 @@ interface Platform3DViewerProps {
   selectedNodeId: string;
   onSelectNodeId: (id: string) => void;
   onLocateOnMap: (node: InfrastructureNode) => void;
+  // Aviso quando o filtro (região/corredor/operadora) não contém nenhum
+  // agrupamento offshore e o polo exibido está fora do recorte.
+  filterNotice?: string | null;
 }
 
 type CameraPresetId = 'geral' | 'topsides' | 'subsea' | 'heliponto';
@@ -87,6 +90,7 @@ export const Platform3DViewer: React.FC<Platform3DViewerProps> = ({
   selectedNodeId,
   onSelectNodeId,
   onLocateOnMap,
+  filterNotice,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const rigRef = useRef<PlatformSceneRig | null>(null);
@@ -166,8 +170,10 @@ export const Platform3DViewer: React.FC<Platform3DViewerProps> = ({
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0b1726);
-    scene.fog = new THREE.FogExp2(0x0b1726, 0.011);
+    // Fundo um tom acima do azul profundo anterior, para a superfície do
+    // mar (mais clara e emissiva) se separar do céu/horizonte.
+    scene.background = new THREE.Color(0x0d2138);
+    scene.fog = new THREE.FogExp2(0x0d2138, 0.009);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
     const roomEnv = new RoomEnvironment();
@@ -430,6 +436,16 @@ export const Platform3DViewer: React.FC<Platform3DViewerProps> = ({
               {spec?.offloadingMethod}.
             </p>
           </div>
+        </div>
+      )}
+
+      {/* Aviso de polo fora do recorte do filtro */}
+      {filterNotice && (
+        <div
+          role="status"
+          className="absolute top-3 right-3 z-10 max-w-xs bg-amber-950/95 border border-amber-500/70 rounded-xl px-3.5 py-2.5 text-[11px] leading-relaxed text-amber-100 shadow-lg"
+        >
+          {filterNotice}
         </div>
       )}
 

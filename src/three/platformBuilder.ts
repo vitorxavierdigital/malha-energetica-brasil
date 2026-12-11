@@ -575,24 +575,77 @@ export function buildPlatformRig(
   subseaGroup.add(seabedMesh);
 
   // Translucent Ocean Surface Plane (outside layer explosion so ocean stays at y=0)
-  const oceanGeo = new THREE.PlaneGeometry(54, 54, 32, 32);
+  // Maior que o fundo do mar (54) para a borda ler como horizonte, e com
+  // presença suficiente (cor, opacidade, emissão suave) para a superfície
+  // não sumir sobre o fundo escuro — sem fechar a transparência que deixa
+  // risers e manifold visíveis através dela.
+  const oceanGeo = new THREE.PlaneGeometry(120, 120, 48, 48);
   oceanGeo.rotateX(-Math.PI / 2);
   const oceanBaseY = new Float32Array(oceanGeo.attributes.position.count);
   for (let i = 0; i < oceanBaseY.length; i++) {
     oceanBaseY[i] = 0;
   }
   const oceanMat = new THREE.MeshStandardMaterial({
-    color: 0x0369a1,
-    roughness: 0.18,
-    metalness: 0.25,
+    color: 0x0284c7,
+    emissive: 0x0c4a6e,
+    emissiveIntensity: 0.45,
+    roughness: 0.14,
+    metalness: 0.1,
     transparent: true,
-    opacity: 0.48,
+    opacity: 0.62,
     depthWrite: false,
     side: THREE.DoubleSide,
   });
   const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
   oceanMesh.position.y = 0;
+  oceanMesh.renderOrder = 2;
   root.add(oceanMesh);
+
+  // Borda do plano (horizonte) + linha d'água ao redor do casco/estrutura:
+  // filhos do oceano, para sumirem junto no modo "Subsea Livre".
+  const horizonPoints: THREE.Vector3[] = [];
+  const halfOcean = 60;
+  horizonPoints.push(
+    new THREE.Vector3(-halfOcean, 0.02, -halfOcean),
+    new THREE.Vector3(halfOcean, 0.02, -halfOcean),
+    new THREE.Vector3(halfOcean, 0.02, halfOcean),
+    new THREE.Vector3(-halfOcean, 0.02, halfOcean),
+    new THREE.Vector3(-halfOcean, 0.02, -halfOcean)
+  );
+  const horizonLine = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(horizonPoints),
+    new THREE.LineBasicMaterial({
+      color: 0x7dd3fc,
+      transparent: true,
+      opacity: 0.4,
+    })
+  );
+  oceanMesh.add(horizonLine);
+
+  const waterlinePoints: THREE.Vector3[] = [];
+  const isFpsoHull =
+    archetype === 'fpso' || archetype === 'subsea_duto_direto';
+  const wlHalfLength = isFpsoHull ? 9.9 : 6.2;
+  const wlHalfBeam = isFpsoHull ? 2.85 : 6.2;
+  for (let i = 0; i <= 64; i++) {
+    const angle = (i / 64) * Math.PI * 2;
+    waterlinePoints.push(
+      new THREE.Vector3(
+        Math.cos(angle) * wlHalfLength,
+        0.04,
+        Math.sin(angle) * wlHalfBeam
+      )
+    );
+  }
+  const waterline = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(waterlinePoints),
+    new THREE.LineBasicMaterial({
+      color: 0xe0f2fe,
+      transparent: true,
+      opacity: 0.65,
+    })
+  );
+  oceanMesh.add(waterline);
 
   let flareFlame: THREE.Mesh | null = null;
   let flareLight: THREE.PointLight | null = null;
@@ -1139,7 +1192,7 @@ export function buildPlatformRig(
       hullTex.dispose();
       deckTex.dispose();
       root.traverse((obj) => {
-        if ((obj as THREE.Mesh).isMesh) {
+        if ((obj as THREE.Mesh).isMesh || (obj as THREE.Line).isLine) {
           const mesh = obj as THREE.Mesh;
           mesh.geometry.dispose();
           if (Array.isArray(mesh.material)) {

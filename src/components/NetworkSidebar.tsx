@@ -97,6 +97,31 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
         </div>
       </div>
 
+      {/* Corredor ativo: chip visível no topo, para o recorte não passar
+          despercebido quando região/operadora estão em "Todas" */}
+      {selectedCorridor !== 'all' && (
+        <div className="px-4 py-2.5 border-b border-sky-200 bg-sky-50 flex items-center justify-between gap-2">
+          <span className="text-[11px] font-medium text-sky-900 leading-snug">
+            Corredor ativo:{' '}
+            <span className="font-semibold">
+              {
+                CORRIDOR_DEFINITIONS.find((c) => c.id === selectedCorridor)
+                  ?.label
+              }
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={() => onCorridorChange('all')}
+            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-sky-800 bg-white border border-sky-300 rounded-md hover:bg-sky-100 transition-colors shrink-0"
+            aria-label="Limpar filtro de corredor"
+          >
+            <X className="w-3 h-3" aria-hidden="true" />
+            Limpar
+          </button>
+        </div>
+      )}
+
       {/* Scrollable Filter Controls */}
       <div className="flex-1 overflow-y-auto gis-scroll p-4 space-y-5">
         {/* Search */}
