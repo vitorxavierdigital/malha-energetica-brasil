@@ -41,9 +41,11 @@ interface BrazilPipelineMapProps {
 
 /**
  * Enquadramento geral: Brasil + faixa marítima com os ativos offshore
- * (Búzios, Campos, Santos, Camamu e SEAP). O leste vai até -31,5 para
- * incluir Fernando de Noronha; o oeste até -66,5 cobre o Acre e o
- * gasoduto Urucu–Manaus.
+ * (Búzios, Campos, Santos, Camamu e SEAP) e os pontos internacionais
+ * (Bolívia, Argentina, rotas atlânticas de GNL/exportação), que ficam
+ * sobre o fundo além do contorno do IBGE. O leste vai até -31,5 para
+ * incluir Fernando de Noronha e a rota de GNL; o oeste até -66,5 cobre
+ * o Acre e o gasoduto Urucu–Manaus.
  */
 const OVERVIEW_BOUNDS: L.LatLngBoundsExpression = [
   [-33.8, -66.5],
@@ -251,6 +253,16 @@ export const BrazilPipelineMap: React.FC<BrazilPipelineMapProps> = ({
         <span aria-hidden="true">·</span>
         <span>${node.operator}</span>
       </div>
+      ${
+        node.thermalSupply
+          ? `<div style="margin-top:6px;padding:4px 8px;border-radius:4px;background:#f1f5f9;font-size:11px;color:#334155;line-height:1.4;"><span style="font-weight:600;color:#0f172a;">Alimentação:</span> ${node.thermalSupply.primarySource}</div>`
+          : ''
+      }
+      ${
+        node.internationalSpec
+          ? `<div style="margin-top:6px;padding:4px 8px;border-radius:4px;background:#eef2ff;font-size:11px;color:#3730a3;line-height:1.4;"><span style="font-weight:600;">${node.internationalSpec.flowRole}:</span> ${node.internationalSpec.country}</div>`
+          : ''
+      }
       <div style="margin-top:10px;padding-top:8px;border-top:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:8px;">
         <span style="font-size:11px;color:#64748b;font-family:ui-monospace,monospace;">${node.connectedPipelineIds.length} duto(s) · ${node.connectedNodeIds.length} conexões</span>
         <span style="display:flex;gap:12px;">
@@ -361,8 +373,11 @@ export const BrazilPipelineMap: React.FC<BrazilPipelineMapProps> = ({
       <PipelineOverlay
         map={map}
         pipelines={pipelines}
+        nodes={nodes}
         selectedPipelineId={selectedPipelineId}
         hoveredPipelineId={hoveredPipelineId}
+        selectedNodeId={selectedNodeId}
+        hoveredNodeId={hoveredNodeId}
         connectedPipelineIds={connectedPipelineIds}
         isolateConnected={isolateConnected}
         onSelectPipeline={(pipeline) => {
@@ -371,6 +386,8 @@ export const BrazilPipelineMap: React.FC<BrazilPipelineMapProps> = ({
           onSelectPipeline(pipeline);
         }}
         onHoverPipeline={setHoveredPipelineId}
+        onSelectNode={onSelectNode}
+        onHoverNode={setHoveredNodeId}
       />
 
       {/* Top-right Controls */}
@@ -473,6 +490,17 @@ export const BrazilPipelineMap: React.FC<BrazilPipelineMapProps> = ({
                 <span
                   className="inline-block w-6 h-1 rounded-full shrink-0"
                   style={{
+                    backgroundColor: '#4F46E5',
+                    backgroundImage:
+                      'repeating-linear-gradient(90deg, transparent 0 6px, #E0E7FF 6px 9px)',
+                  }}
+                />
+                <span>Conexões Internacionais & GNL</span>
+              </div>
+              <div className="flex items-center gap-2 text-slate-700">
+                <span
+                  className="inline-block w-6 h-1 rounded-full shrink-0"
+                  style={{
                     backgroundColor: '#0F766E',
                     backgroundImage:
                       'repeating-linear-gradient(90deg, transparent 0 5px, #FEF08A 5px 8px)',
@@ -486,6 +514,16 @@ export const BrazilPipelineMap: React.FC<BrazilPipelineMapProps> = ({
                   style={{ backgroundColor: PIPELINE_KIND_META.oleoduto.color }}
                 />
                 <span>Oleodutos (Óleo & Derivados)</span>
+              </div>
+              <div className="flex items-center gap-2 text-slate-700">
+                <span
+                  className="inline-block w-6 h-1 rounded-full shrink-0"
+                  style={{
+                    backgroundImage:
+                      'repeating-linear-gradient(90deg, #334155 0 4px, transparent 4px 7px)',
+                  }}
+                />
+                <span>Suprimento Térmico (Carvão / Óleo / GNL)</span>
               </div>
             </div>
 
@@ -512,6 +550,12 @@ export const BrazilPipelineMap: React.FC<BrazilPipelineMapProps> = ({
                   </div>
                 );
               })}
+              <div className="flex items-center gap-2 text-slate-700">
+                <span className="inline-flex items-center justify-center w-5 h-5 rounded bg-slate-800 border border-red-400 text-white shrink-0">
+                  <FacilityGlyph type="termeletrica" size={11} />
+                </span>
+                <span className="truncate">Termelétrica a Carvão</span>
+              </div>
             </div>
 
             <p className="pt-2 border-t border-slate-100 text-[11px] leading-relaxed text-slate-500">

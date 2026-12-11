@@ -111,7 +111,8 @@
 }
 
 .facility-marker__icon--ponto_entrega,
-.facility-marker__icon--plataforma_offshore {
+.facility-marker__icon--plataforma_offshore,
+.facility-marker__icon--ponto_internacional {
   border-radius: 9999px;
 }
 

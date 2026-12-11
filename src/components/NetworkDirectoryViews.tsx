@@ -4,6 +4,7 @@ import {
   CORRIDOR_DEFINITIONS,
   FACILITY_TYPE_META,
   PIPELINE_KIND_META,
+  resolveOperatorScope,
 } from '../data/brazilEnergyNetwork';
 import {
   CorridorId,
@@ -122,19 +123,50 @@ export const AssetTableView: React.FC<AssetTableViewProps> = ({
                             <span className="inline-flex items-center gap-2">
                               <span
                                 className="w-4 h-4 rounded inline-flex items-center justify-center text-white shrink-0"
-                                style={{ backgroundColor: meta.color }}
+                                style={{
+                                  backgroundColor:
+                                    node.type === 'termeletrica' &&
+                                    node.thermalFuel === 'Carvão Mineral'
+                                      ? '#1E293B'
+                                      : meta.color,
+                                }}
                               >
                                 <FacilityGlyph type={node.type} size={10} />
                               </span>
                               <span>{meta.label}</span>
                             </span>
+                            {node.thermalFuel && (
+                              <div className="text-[11px] text-slate-500 pl-6">
+                                {node.thermalFuel}
+                              </div>
+                            )}
+                            {node.thermalSupply && (
+                              <div className="text-[11px] text-sky-800 pl-6 max-w-[240px] truncate" title={node.thermalSupply.primarySource}>
+                                {node.thermalSupply.primarySource}
+                              </div>
+                            )}
                           </td>
                           <td className="py-2.5 px-4 text-slate-700 whitespace-nowrap">
                             {node.region} ·{' '}
                             <span className="font-mono">{node.state}</span>
                           </td>
                           <td className="py-2.5 px-4 text-slate-600">
-                            {node.operator}
+                            <div>{node.operator}</div>
+                            <div className="text-[11px] text-slate-400">
+                              {resolveOperatorScope(
+                                node.operator,
+                                node.operatorScope,
+                                node.region
+                              ) === 'NaoPetrobras'
+                                ? 'Não-Petrobras'
+                                : resolveOperatorScope(
+                                      node.operator,
+                                      node.operatorScope,
+                                      node.region
+                                    ) === 'Internacional'
+                                  ? 'Internacional'
+                                  : 'Petrobras'}
+                            </div>
                           </td>
                           <td className="py-2.5 px-4 text-right font-mono text-slate-800 whitespace-nowrap">
                             {node.capacityLabel}
@@ -294,12 +326,18 @@ export const CorridorsOverview: React.FC<CorridorsOverviewProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {corridors.map((corridor) => {
-            const cPipelines = allPipelines.filter(
-              (p) => p.corridorId === corridor.id
-            );
             const cNodes = allNodes.filter((n) =>
               n.corridorIds.includes(corridor.id as Exclude<CorridorId, 'all'>)
             );
+            const cPipelines =
+              corridor.id === 'parque-termeletrico'
+                ? (() => {
+                    const pipeIds = new Set(
+                      cNodes.flatMap((n) => n.connectedPipelineIds)
+                    );
+                    return allPipelines.filter((p) => pipeIds.has(p.id));
+                  })()
+                : allPipelines.filter((p) => p.corridorId === corridor.id);
             const totalKm = cPipelines.reduce((acc, p) => acc + p.lengthKm, 0);
 
             const typeBreakdown = (

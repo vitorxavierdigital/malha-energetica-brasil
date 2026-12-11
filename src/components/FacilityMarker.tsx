@@ -33,6 +33,8 @@ export function createFacilityMarker(
   callbacks: FacilityMarkerCallbacks
 ): L.Marker {
   const meta = FACILITY_TYPE_META[node.type];
+  const isCoalThermal =
+    node.type === 'termeletrica' && node.thermalFuel === 'Carvão Mineral';
   const { isSelected, isHovered, isConnected, isDimmed, showLabel } = state;
 
   const glyphHtml = renderToStaticMarkup(
@@ -53,7 +55,7 @@ export function createFacilityMarker(
 
   const html = `
     <div class="facility-marker ${stateClasses}">
-      <div class="facility-marker__icon facility-marker__icon--${node.type}" style="background-color: ${meta.color};">${glyphHtml}</div>
+      <div class="facility-marker__icon facility-marker__icon--${node.type}" style="background-color: ${isCoalThermal ? '#1E293B' : meta.color};${isCoalThermal ? ' border-color: #f87171;' : ''}">${glyphHtml}</div>
       ${
         showTextLabel
           ? `<div class="facility-marker__label">${node.shortName}</div>`

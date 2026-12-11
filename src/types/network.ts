@@ -3,7 +3,8 @@ export type BrazilRegion =
   | 'Nordeste'
   | 'Centro-Oeste'
   | 'Sudeste'
-  | 'Sul';
+  | 'Sul'
+  | 'Internacional';
 
 export type PipelineKind = 'gasoduto' | 'oleoduto';
 
@@ -13,7 +14,35 @@ export type FacilityType =
   | 'termeletrica'
   | 'estacao_compressao'
   | 'terminal_exportacao'
-  | 'plataforma_offshore';
+  | 'plataforma_offshore'
+  | 'ponto_internacional';
+
+export type OperatorScope = 'Petrobras' | 'NaoPetrobras' | 'Internacional';
+
+export type OperatorFilter = 'Todos' | OperatorScope;
+
+export type ThermalFuelType =
+  | 'Gás Natural / GNL'
+  | 'Carvão Mineral'
+  | 'Óleo Combustível / Diesel';
+
+export type ThermalFuelFilter = 'Todos' | ThermalFuelType;
+
+export type ThermalSupplyMode =
+  | 'Gasoduto Tronco / Ramal'
+  | 'Terminal de GNL Regaseificado'
+  | 'GNL Criogênico Rodoviário'
+  | 'Carvão Mineral (Correia Portuária)'
+  | 'Carvão Mineral (Boca-de-Mina / Ferrovia)'
+  | 'Óleo Combustível / Diesel (Duto / Cabotagem)';
+
+export interface ThermalSupplySpec {
+  mode: ThermalSupplyMode;
+  primarySource: string;
+  interconnectionNote: string;
+  logisticsPath?: LatLngPoint[];
+  logisticsLabel?: string;
+}
 
 export type Platform3DArchetype =
   | 'fpso'
@@ -31,14 +60,25 @@ export interface OffshorePlatformSpec {
   subseaDetails: string;
 }
 
+export interface InternationalTradeSpec {
+  country: string;
+  flowRole:
+    | 'Origem Internacional'
+    | 'Destino Internacional'
+    | 'Origem & Destino Internacional';
+  routesOrMarkets: string[];
+}
+
 export type CorridorId =
   | 'all'
+  | 'offshore-bacias'
   | 'gasbol'
   | 'sudeste-nts'
   | 'nordeste-tag'
   | 'norte-amazonico'
   | 'oleo-exportacao'
-  | 'offshore-bacias';
+  | 'internacional-cone-sul'
+  | 'parque-termeletrico';
 
 export interface LatLngPoint {
   lat: number;
@@ -51,6 +91,7 @@ export interface PipelineSegment {
   code: string;
   kind: PipelineKind;
   operator: string;
+  operatorScope?: OperatorScope;
   regions: BrazilRegion[];
   states: string[];
   lengthKm: number;
@@ -59,6 +100,10 @@ export interface PipelineSegment {
   status: 'Em Operação' | 'Implantação (SEAP)';
   corridorId: Exclude<CorridorId, 'all'>;
   description: string;
+  internationalCorridor?: {
+    origin: string;
+    destination: string;
+  };
   path: LatLngPoint[];
   connectedNodeIds: string[];
 }
@@ -72,14 +117,18 @@ export interface InfrastructureNode {
   state: string;
   municipality: string;
   operator: string;
+  operatorScope?: OperatorScope;
   capacityLabel: string;
   fuelOrProduct: string;
+  thermalFuel?: ThermalFuelType;
+  thermalSupply?: ThermalSupplySpec;
   position: LatLngPoint;
   corridorIds: Exclude<CorridorId, 'all'>[];
   connectedPipelineIds: string[];
   connectedNodeIds: string[];
   description: string;
   offshoreSpec?: OffshorePlatformSpec;
+  internationalSpec?: InternationalTradeSpec;
 }
 
 export interface CorridorDefinition {
@@ -95,4 +144,5 @@ export type WorkspaceView =
   | 'plataformas3d'
   | 'tabela'
   | 'corredores'
+  | 'capacidade'
   | 'materiais';

@@ -10,7 +10,9 @@ import {
   BrazilRegion,
   CorridorId,
   FacilityType,
+  OperatorFilter,
   PipelineKind,
+  ThermalFuelFilter,
 } from '../types/network';
 import { FacilityGlyph } from './FacilityGlyph';
 
@@ -25,6 +27,10 @@ interface NetworkSidebarProps {
   onToggleFacilityType: (type: FacilityType) => void;
   selectedCorridor: CorridorId;
   onCorridorChange: (corridor: CorridorId) => void;
+  operatorFilter: OperatorFilter;
+  onOperatorFilterChange: (filter: OperatorFilter) => void;
+  thermalFuelFilter: ThermalFuelFilter;
+  onThermalFuelFilterChange: (filter: ThermalFuelFilter) => void;
   filteredPipelineCount: number;
   filteredPipelineKm: number;
   filteredNodeCount: number;
@@ -44,6 +50,10 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
   onToggleFacilityType,
   selectedCorridor,
   onCorridorChange,
+  operatorFilter,
+  onOperatorFilterChange,
+  thermalFuelFilter,
+  onThermalFuelFilterChange,
   filteredPipelineCount,
   filteredPipelineKm,
   filteredNodeCount,
@@ -55,6 +65,8 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
     searchQuery.trim() !== '' ||
     selectedRegion !== 'Todas' ||
     selectedCorridor !== 'all' ||
+    operatorFilter !== 'Todos' ||
+    thermalFuelFilter !== 'Todos' ||
     !activePipelineKinds.gasoduto ||
     !activePipelineKinds.oleoduto ||
     Object.values(activeFacilityTypes).some((v) => !v);
@@ -125,7 +137,7 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
         <div className="pt-4 border-t border-slate-100">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-slate-700">
-              Região do Brasil
+              Região & Conexões Internacionais
             </span>
             {selectedRegion !== 'Todas' && (
               <button
@@ -141,13 +153,13 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
             <button
               type="button"
               onClick={() => onRegionChange('Todas')}
-              className={`px-3 py-2 text-xs font-medium rounded-md border text-left transition-colors whitespace-nowrap ${
+              className={`col-span-2 px-3 py-2 text-xs font-medium rounded-md border text-left transition-colors whitespace-nowrap ${
                 selectedRegion === 'Todas'
                   ? 'bg-slate-900 text-white border-slate-900'
                   : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
               }`}
             >
-              Todas as Regiões
+              Todas as Regiões (Brasil + Internacional)
             </button>
             {BRAZIL_REGIONS.map((region) => (
               <button
@@ -161,6 +173,66 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
                 }`}
               >
                 {region}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Operator Scope Filter (Petrobras vs Non-Petrobras vs International) */}
+        <div className="pt-4 border-t border-slate-100">
+          <div className="text-xs font-semibold text-slate-700 mb-2">
+            Operadora / Controle
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            {(
+              [
+                { id: 'Todos', label: 'Todas Operadoras' },
+                { id: 'NaoPetrobras', label: 'Não-Petrobras' },
+                { id: 'Petrobras', label: 'Petrobras' },
+                { id: 'Internacional', label: 'Internacional' },
+              ] as { id: OperatorFilter; label: string }[]
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => onOperatorFilterChange(opt.id)}
+                className={`px-2.5 py-1.5 text-xs font-medium rounded-md border text-left transition-colors whitespace-nowrap ${
+                  operatorFilter === opt.id
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Thermal Fuel Filter (Coal, Gas, Oil) */}
+        <div className="pt-4 border-t border-slate-100">
+          <div className="text-xs font-semibold text-slate-700 mb-2">
+            Matriz das Termelétricas
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            {(
+              [
+                { id: 'Todos', label: 'Todas Térmicas' },
+                { id: 'Carvão Mineral', label: 'Carvão Mineral' },
+                { id: 'Gás Natural / GNL', label: 'Gás Natural / GNL' },
+                { id: 'Óleo Combustível / Diesel', label: 'Óleo / Diesel' },
+              ] as { id: ThermalFuelFilter; label: string }[]
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => onThermalFuelFilterChange(opt.id)}
+                className={`px-2.5 py-1.5 text-xs font-medium rounded-md border text-left transition-colors whitespace-nowrap ${
+                  thermalFuelFilter === opt.id
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                {opt.label}
               </button>
             ))}
           </div>

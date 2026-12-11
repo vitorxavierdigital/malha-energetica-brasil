@@ -10,6 +10,7 @@ import {
 import {
   FACILITY_TYPE_META,
   PIPELINE_KIND_META,
+  resolveOperatorScope,
 } from '../data/brazilEnergyNetwork';
 import { InfrastructureNode, PipelineSegment } from '../types/network';
 import { FacilityGlyph } from './FacilityGlyph';
@@ -43,6 +44,17 @@ export const AssetInspector: React.FC<AssetInspectorProps> = ({
 
   if (selectedNode) {
     const meta = FACILITY_TYPE_META[selectedNode.type];
+    const scope = resolveOperatorScope(
+      selectedNode.operator,
+      selectedNode.operatorScope,
+      selectedNode.region
+    );
+    const scopeLabel =
+      scope === 'NaoPetrobras'
+        ? 'Operação Não-Petrobras'
+        : scope === 'Internacional'
+          ? 'Sistema Internacional'
+          : 'Sistema Petrobras';
     const connectedPipelines = allPipelines.filter((p) =>
       selectedNode.connectedPipelineIds.includes(p.id)
     );
@@ -124,6 +136,7 @@ export const AssetInspector: React.FC<AssetInspectorProps> = ({
               <dd className="mt-0.5 font-medium text-slate-900">
                 {selectedNode.operator}
               </dd>
+              <dd className="text-[11px] text-slate-500">{scopeLabel}</dd>
             </div>
             <div>
               <dt className="text-slate-500">Capacidade Nominal</dt>
@@ -136,6 +149,11 @@ export const AssetInspector: React.FC<AssetInspectorProps> = ({
               <dd className="mt-0.5 font-medium text-slate-900">
                 {selectedNode.fuelOrProduct}
               </dd>
+              {selectedNode.thermalFuel && (
+                <dd className="text-[11px] text-slate-500">
+                  Fonte: {selectedNode.thermalFuel}
+                </dd>
+              )}
             </div>
             <div className="col-span-2">
               <dt className="text-slate-500">Coordenadas</dt>
@@ -178,6 +196,59 @@ export const AssetInspector: React.FC<AssetInspectorProps> = ({
             </div>
           )}
 
+          {selectedNode.internationalSpec && (
+            <div className="bg-indigo-50/70 border border-indigo-200 rounded-lg p-3 space-y-2 text-xs">
+              <div className="font-semibold text-indigo-950">
+                {selectedNode.internationalSpec.flowRole}
+              </div>
+              <div className="text-[11px] text-indigo-900 font-medium">
+                {selectedNode.internationalSpec.country}
+              </div>
+              <ul className="space-y-1 text-[11px] text-slate-700 pt-1 border-t border-indigo-200/70">
+                {selectedNode.internationalSpec.routesOrMarkets.map(
+                  (route) => (
+                    <li key={route}>· {route}</li>
+                  )
+                )}
+              </ul>
+            </div>
+          )}
+
+          {selectedNode.thermalSupply && (
+            <div className="bg-amber-50/70 border border-amber-200 rounded-lg p-3 space-y-2 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-amber-950">
+                  Forma de Alimentação & Suprimento
+                </span>
+              </div>
+              <div className="space-y-1.5 text-[11px]">
+                <div>
+                  <span className="text-slate-600">Modal: </span>
+                  <span className="font-semibold text-slate-900">
+                    {selectedNode.thermalSupply.mode}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-600">Origem / Malha: </span>
+                  <span className="font-medium text-sky-900">
+                    {selectedNode.thermalSupply.primarySource}
+                  </span>
+                </div>
+                {selectedNode.thermalSupply.logisticsLabel && (
+                  <div>
+                    <span className="text-slate-600">Rota no mapa: </span>
+                    <span className="font-medium text-slate-800">
+                      {selectedNode.thermalSupply.logisticsLabel}
+                    </span>
+                  </div>
+                )}
+                <div className="text-slate-700 leading-relaxed pt-1 border-t border-amber-200/70">
+                  {selectedNode.thermalSupply.interconnectionNote}
+                </div>
+              </div>
+            </div>
+          )}
+
           <p className="text-xs text-slate-600 leading-relaxed">
             {selectedNode.description}
           </p>
@@ -189,6 +260,15 @@ export const AssetInspector: React.FC<AssetInspectorProps> = ({
               <span>Dutos Conectados ({connectedPipelines.length})</span>
             </h3>
             <div className="space-y-1.5">
+              {connectedPipelines.length === 0 && selectedNode.thermalSupply && (
+                <div className="px-3 py-2 text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-lg">
+                  Usina sem ligação direta a gasodutos — alimentação realizada via{' '}
+                  <span className="font-medium text-slate-800">
+                    {selectedNode.thermalSupply.mode}
+                  </span>
+                  .
+                </div>
+              )}
               {connectedPipelines.map((p) => {
                 const pMeta = PIPELINE_KIND_META[p.kind];
                 return (
@@ -351,6 +431,22 @@ export const AssetInspector: React.FC<AssetInspectorProps> = ({
             </dd>
           </div>
         </dl>
+
+        {selectedPipeline.internationalCorridor && (
+          <div className="bg-indigo-50/70 border border-indigo-200 rounded-lg p-3 space-y-1.5 text-xs">
+            <div className="font-semibold text-indigo-950">
+              Corredor Transfronteiriço / Internacional
+            </div>
+            <div className="text-[11px] text-slate-700">
+              <span className="font-medium text-slate-900">Origem: </span>
+              {selectedPipeline.internationalCorridor.origin}
+            </div>
+            <div className="text-[11px] text-slate-700">
+              <span className="font-medium text-slate-900">Destino: </span>
+              {selectedPipeline.internationalCorridor.destination}
+            </div>
+          </div>
+        )}
 
         <p className="text-xs text-slate-600 leading-relaxed">
           {selectedPipeline.description}

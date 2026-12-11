@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { AssetInspector } from './components/AssetInspector';
 import { BrazilPipelineMap, CameraTarget } from './components/BrazilPipelineMap';
@@ -8,19 +8,35 @@ import {
   CorridorsOverview,
 } from './components/NetworkDirectoryViews';
 import { NetworkSidebar } from './components/NetworkSidebar';
-import { Platform3DViewer } from './components/Platform3DViewer';
+// O visualizador 3D (Three.js) é carregado sob demanda, só ao abrir a
+// aba Plataformas 3D — fora do bundle inicial do Mapa Geral.
+const Platform3DViewer = lazy(() =>
+  import('./components/Platform3DViewer').then((m) => ({
+    default: m.Platform3DViewer,
+  }))
+);
+// A vista de Capacidade (recharts) também é carregada sob demanda, só
+// ao abrir a aba — fora do bundle inicial do Mapa Geral.
+const CapacityAnalyticsView = lazy(() =>
+  import('./components/CapacityAnalyticsView').then((m) => ({
+    default: m.CapacityAnalyticsView,
+  }))
+);
 import {
   INFRASTRUCTURE_NODES,
   PIPELINES,
   REGION_BOUNDS,
+  resolveOperatorScope,
 } from './data/brazilEnergyNetwork';
 import {
   BrazilRegion,
   CorridorId,
   FacilityType,
   InfrastructureNode,
+  OperatorFilter,
   PipelineKind,
   PipelineSegment,
+  ThermalFuelFilter,
   WorkspaceView,
 } from './types/network';
 
@@ -31,6 +47,7 @@ const DEFAULT_FACILITY_TYPES: Record<FacilityType, boolean> = {
   estacao_compressao: true,
   terminal_exportacao: true,
   plataforma_offshore: true,
+  ponto_internacional: true,
 };
 
 const DEFAULT_PIPELINE_KINDS: Record<PipelineKind, boolean> = {
@@ -54,6 +71,9 @@ export default function App() {
     Record<FacilityType, boolean>
   >(DEFAULT_FACILITY_TYPES);
   const [selectedCorridor, setSelectedCorridor] = useState<CorridorId>('all');
+  const [operatorFilter, setOperatorFilter] = useState<OperatorFilter>('Todos');
+  const [thermalFuelFilter, setThermalFuelFilter] =
+    useState<ThermalFuelFilter>('Todos');
 
   // Selection & Topology isolation
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
@@ -93,6 +113,16 @@ export default function App() {
     []
   );
 
+  const thermalConnectedPipelineIds = useMemo(() => {
+    const ids = new Set<string>();
+    INFRASTRUCTURE_NODES.forEach((n) => {
+      if (n.type === 'termeletrica') {
+        n.connectedPipelineIds.forEach((pid) => ids.add(pid));
+      }
+    });
+    return ids;
+  }, []);
+
   // Filtered pipelines
   const filteredPipelines = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -104,8 +134,20 @@ export default function App() {
       ) {
         return false;
       }
-      if (selectedCorridor !== 'all' && p.corridorId !== selectedCorridor) {
-        return false;
+      if (selectedCorridor !== 'all') {
+        if (selectedCorridor === 'parque-termeletrico') {
+          if (!thermalConnectedPipelineIds.has(p.id)) return false;
+        } else if (p.corridorId !== selectedCorridor) {
+          return false;
+        }
+      }
+      if (operatorFilter !== 'Todos') {
+        const scope = resolveOperatorScope(
+          p.operator,
+          p.operatorScope,
+          p.regions.includes('Internacional') ? 'Internacional' : undefined
+        );
+        if (scope !== operatorFilter) return false;
       }
       if (q) {
         const match =
@@ -117,12 +159,24 @@ export default function App() {
       }
       return true;
     });
-  }, [activePipelineKinds, selectedRegion, selectedCorridor, searchQuery]);
+  }, [
+    activePipelineKinds,
+    selectedRegion,
+    selectedCorridor,
+    operatorFilter,
+    searchQuery,
+    thermalConnectedPipelineIds,
+  ]);
 
   // Filtered nodes
   const filteredNodes = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return INFRASTRUCTURE_NODES.filter((n) => {
+      if (thermalFuelFilter !== 'Todos') {
+        if (n.type !== 'termeletrica' || n.thermalFuel !== thermalFuelFilter) {
+          return false;
+        }
+      }
       if (!activeFacilityTypes[n.type]) return false;
       if (selectedRegion !== 'Todas' && n.region !== selectedRegion) {
         return false;
@@ -133,18 +187,39 @@ export default function App() {
       ) {
         return false;
       }
+      if (operatorFilter !== 'Todos') {
+        const scope = resolveOperatorScope(
+          n.operator,
+          n.operatorScope,
+          n.region
+        );
+        if (scope !== operatorFilter) return false;
+      }
       if (q) {
         const match =
           n.name.toLowerCase().includes(q) ||
           n.shortName.toLowerCase().includes(q) ||
           n.municipality.toLowerCase().includes(q) ||
           n.state.toLowerCase().includes(q) ||
-          n.operator.toLowerCase().includes(q);
+          n.operator.toLowerCase().includes(q) ||
+          n.fuelOrProduct.toLowerCase().includes(q) ||
+          Boolean(
+            n.thermalSupply &&
+              (n.thermalSupply.primarySource.toLowerCase().includes(q) ||
+                n.thermalSupply.mode.toLowerCase().includes(q))
+          );
         if (!match) return false;
       }
       return true;
     });
-  }, [activeFacilityTypes, selectedRegion, selectedCorridor, searchQuery]);
+  }, [
+    activeFacilityTypes,
+    selectedRegion,
+    selectedCorridor,
+    operatorFilter,
+    thermalFuelFilter,
+    searchQuery,
+  ]);
 
   // Facility counts (for sidebar counters based on region/corridor/search, before facility type toggle)
   const facilityCounts = useMemo(() => {
@@ -156,6 +231,7 @@ export default function App() {
       estacao_compressao: 0,
       terminal_exportacao: 0,
       plataforma_offshore: 0,
+      ponto_internacional: 0,
     };
     INFRASTRUCTURE_NODES.forEach((n) => {
       if (selectedRegion !== 'Todas' && n.region !== selectedRegion) return;
@@ -164,6 +240,14 @@ export default function App() {
         !n.corridorIds.includes(selectedCorridor)
       ) {
         return;
+      }
+      if (operatorFilter !== 'Todos') {
+        const scope = resolveOperatorScope(
+          n.operator,
+          n.operatorScope,
+          n.region
+        );
+        if (scope !== operatorFilter) return;
       }
       if (q) {
         const match =
@@ -177,7 +261,7 @@ export default function App() {
       counts[n.type] += 1;
     });
     return counts;
-  }, [selectedRegion, selectedCorridor, searchQuery]);
+  }, [selectedRegion, selectedCorridor, operatorFilter, searchQuery]);
 
   // Pipeline length by kind (for sidebar counters)
   const pipelineKindKm = useMemo(() => {
@@ -190,8 +274,20 @@ export default function App() {
       if (selectedRegion !== 'Todas' && !p.regions.includes(selectedRegion)) {
         return;
       }
-      if (selectedCorridor !== 'all' && p.corridorId !== selectedCorridor) {
-        return;
+      if (selectedCorridor !== 'all') {
+        if (selectedCorridor === 'parque-termeletrico') {
+          if (!thermalConnectedPipelineIds.has(p.id)) return;
+        } else if (p.corridorId !== selectedCorridor) {
+          return;
+        }
+      }
+      if (operatorFilter !== 'Todos') {
+        const scope = resolveOperatorScope(
+          p.operator,
+          p.operatorScope,
+          p.regions.includes('Internacional') ? 'Internacional' : undefined
+        );
+        if (scope !== operatorFilter) return;
       }
       if (q) {
         const match =
@@ -204,7 +300,13 @@ export default function App() {
       totals[p.kind] += p.lengthKm;
     });
     return totals;
-  }, [selectedRegion, selectedCorridor, searchQuery]);
+  }, [
+    selectedRegion,
+    selectedCorridor,
+    operatorFilter,
+    searchQuery,
+    thermalConnectedPipelineIds,
+  ]);
 
   const filteredPipelineKm = useMemo(
     () => filteredPipelines.reduce((acc, p) => acc + p.lengthKm, 0),
@@ -259,9 +361,10 @@ export default function App() {
         triggerCamera(br.center, br.zoom);
         return;
       }
-      const corridorPipes = PIPELINES.filter(
-        (p) => p.corridorId === corridorId
-      );
+      const corridorPipes =
+        corridorId === 'parque-termeletrico'
+          ? PIPELINES.filter((p) => thermalConnectedPipelineIds.has(p.id))
+          : PIPELINES.filter((p) => p.corridorId === corridorId);
       const corridorNodes = INFRASTRUCTURE_NODES.filter((n) =>
         n.corridorIds.includes(corridorId)
       );
@@ -273,7 +376,7 @@ export default function App() {
         triggerCamera(REGION_BOUNDS.Todas.center, 5, pts);
       }
     },
-    [triggerCamera]
+    [triggerCamera, thermalConnectedPipelineIds]
   );
 
   const handleSelectNode = useCallback(
@@ -306,6 +409,8 @@ export default function App() {
     setSearchQuery('');
     setSelectedRegion('Todas');
     setSelectedCorridor('all');
+    setOperatorFilter('Todos');
+    setThermalFuelFilter('Todos');
     setActivePipelineKinds(DEFAULT_PIPELINE_KINDS);
     setActiveFacilityTypes(DEFAULT_FACILITY_TYPES);
     setSelectedNodeId(null);
@@ -353,6 +458,7 @@ export default function App() {
               { id: 'plataformas3d', label: 'Plataformas 3D' },
               { id: 'tabela', label: 'Tabela de Ativos' },
               { id: 'corredores', label: 'Corredores Integrados' },
+              { id: 'capacidade', label: 'Capacidade' },
               { id: 'materiais', label: 'Estudos e materiais' },
             ] as { id: WorkspaceView; label: string }[]
           ).map((item) => (
@@ -394,6 +500,7 @@ export default function App() {
             { id: 'plataformas3d', label: 'Plataformas 3D' },
             { id: 'tabela', label: 'Tabela de Ativos' },
             { id: 'corredores', label: 'Corredores Integrados' },
+            { id: 'capacidade', label: 'Capacidade' },
             { id: 'materiais', label: 'Estudos e materiais' },
           ] as { id: WorkspaceView; label: string }[]
         ).map((item) => (
@@ -438,6 +545,18 @@ export default function App() {
             }
             selectedCorridor={selectedCorridor}
             onCorridorChange={handleCorridorChange}
+            operatorFilter={operatorFilter}
+            onOperatorFilterChange={setOperatorFilter}
+            thermalFuelFilter={thermalFuelFilter}
+            onThermalFuelFilterChange={(fuel) => {
+              setThermalFuelFilter(fuel);
+              if (fuel !== 'Todos') {
+                setActiveFacilityTypes((prev) => ({
+                  ...prev,
+                  termeletrica: true,
+                }));
+              }
+            }}
             filteredPipelineCount={filteredPipelines.length}
             filteredPipelineKm={filteredPipelineKm}
             filteredNodeCount={filteredNodes.length}
@@ -496,6 +615,18 @@ export default function App() {
                   onCorridorChange={(c) => {
                     handleCorridorChange(c);
                     setMobileFiltersOpen(false);
+                  }}
+                  operatorFilter={operatorFilter}
+                  onOperatorFilterChange={setOperatorFilter}
+                  thermalFuelFilter={thermalFuelFilter}
+                  onThermalFuelFilterChange={(fuel) => {
+                    setThermalFuelFilter(fuel);
+                    if (fuel !== 'Todos') {
+                      setActiveFacilityTypes((prev) => ({
+                        ...prev,
+                        termeletrica: true,
+                      }));
+                    }
                   }}
                   filteredPipelineCount={filteredPipelines.length}
                   filteredPipelineKm={filteredPipelineKm}
@@ -574,15 +705,25 @@ export default function App() {
           )}
 
           {activeView === 'plataformas3d' && (
-            <Platform3DViewer
-              offshoreNodes={offshoreNodes}
-              selectedNodeId={selected3DNodeId}
-              onSelectNodeId={setSelected3DNodeId}
-              onLocateOnMap={(node) => {
-                setActiveView('mapa');
-                handleSelectNode(node);
-              }}
-            />
+            <Suspense
+              fallback={
+                <div className="flex-1 flex items-center justify-center bg-slate-50">
+                  <p className="text-sm text-slate-500">
+                    Carregando visualização 3D…
+                  </p>
+                </div>
+              }
+            >
+              <Platform3DViewer
+                offshoreNodes={offshoreNodes}
+                selectedNodeId={selected3DNodeId}
+                onSelectNodeId={setSelected3DNodeId}
+                onLocateOnMap={(node) => {
+                  setActiveView('mapa');
+                  handleSelectNode(node);
+                }}
+              />
+            </Suspense>
           )}
 
           {activeView === 'tabela' && (
@@ -611,6 +752,30 @@ export default function App() {
                 handleCorridorChange(corridorId);
               }}
             />
+          )}
+
+          {activeView === 'capacidade' && (
+            <Suspense
+              fallback={
+                <div className="flex-1 flex items-center justify-center bg-slate-50">
+                  <p className="text-sm text-slate-500">
+                    Carregando análise de capacidade…
+                  </p>
+                </div>
+              }
+            >
+              <CapacityAnalyticsView
+                nodes={filteredNodes}
+                pipelines={filteredPipelines}
+                selectedRegion={selectedRegion}
+                onSelectRegion={handleRegionChange}
+                onLocateNode={(node) => {
+                  setActiveView('mapa');
+                  handleSelectNode(node);
+                }}
+                onResetFilters={handleResetFilters}
+              />
+            </Suspense>
           )}
 
           {activeView === 'materiais' && <MaterialsView />}

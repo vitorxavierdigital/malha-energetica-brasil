@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://malha-energetica-brasil.pages.dev/sitemap.xml

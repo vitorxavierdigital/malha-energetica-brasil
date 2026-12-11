@@ -169,6 +169,17 @@ export const MaterialsView: React.FC = () => {
             e o modelo 3D são uma visualização em plano geral, não dados
             operacionais em tempo real.
           </p>
+          <p className="mt-4">
+            <a
+              href="https://atlantico-offshore.pages.dev/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-sky-700 hover:text-sky-900"
+            >
+              Explore as plataformas no Atlântico Offshore
+              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+            </a>
+          </p>
         </section>
       </div>
     </div>
