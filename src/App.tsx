@@ -1,0 +1,621 @@
+import React, { useCallback, useMemo, useState } from 'react';
+import { SlidersHorizontal, X } from 'lucide-react';
+import { AssetInspector } from './components/AssetInspector';
+import { BrazilPipelineMap, CameraTarget } from './components/BrazilPipelineMap';
+import { MaterialsView } from './components/MaterialsView';
+import {
+  AssetTableView,
+  CorridorsOverview,
+} from './components/NetworkDirectoryViews';
+import { NetworkSidebar } from './components/NetworkSidebar';
+import { Platform3DViewer } from './components/Platform3DViewer';
+import {
+  INFRASTRUCTURE_NODES,
+  PIPELINES,
+  REGION_BOUNDS,
+} from './data/brazilEnergyNetwork';
+import {
+  BrazilRegion,
+  CorridorId,
+  FacilityType,
+  InfrastructureNode,
+  PipelineKind,
+  PipelineSegment,
+  WorkspaceView,
+} from './types/network';
+
+const DEFAULT_FACILITY_TYPES: Record<FacilityType, boolean> = {
+  refinaria: true,
+  ponto_entrega: true,
+  termeletrica: true,
+  estacao_compressao: true,
+  terminal_exportacao: true,
+  plataforma_offshore: true,
+};
+
+const DEFAULT_PIPELINE_KINDS: Record<PipelineKind, boolean> = {
+  gasoduto: true,
+  oleoduto: true,
+};
+
+export default function App() {
+  const [activeView, setActiveView] = useState<WorkspaceView>('mapa');
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  // Filter states
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedRegion, setSelectedRegion] = useState<BrazilRegion | 'Todas'>(
+    'Todas'
+  );
+  const [activePipelineKinds, setActivePipelineKinds] = useState<
+    Record<PipelineKind, boolean>
+  >(DEFAULT_PIPELINE_KINDS);
+  const [activeFacilityTypes, setActiveFacilityTypes] = useState<
+    Record<FacilityType, boolean>
+  >(DEFAULT_FACILITY_TYPES);
+  const [selectedCorridor, setSelectedCorridor] = useState<CorridorId>('all');
+
+  // Selection & Topology isolation
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [selectedPipelineId, setSelectedPipelineId] = useState<string | null>(
+    null
+  );
+  const [selected3DNodeId, setSelected3DNodeId] = useState<string>('off-buzios');
+  const [isolateConnected, setIsolateConnected] = useState<boolean>(false);
+
+  // Camera state
+  const [cameraTarget, setCameraTarget] = useState<CameraTarget | null>(null);
+
+  const offshoreNodes = useMemo(
+    () =>
+      INFRASTRUCTURE_NODES.filter(
+        (n) => n.type === 'plataforma_offshore'
+      ),
+    []
+  );
+
+  // (O mapa Leaflet não usa provedor externo, chave de API ou quota —
+  // ver BrazilPipelineMap.)
+
+  const triggerCamera = useCallback(
+    (
+      center: { lat: number; lng: number },
+      zoom: number,
+      boundsPoints?: { lat: number; lng: number }[]
+    ) => {
+      setCameraTarget({
+        center,
+        zoom,
+        boundsPoints,
+        nonce: Date.now() + Math.random(),
+      });
+    },
+    []
+  );
+
+  // Filtered pipelines
+  const filteredPipelines = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return PIPELINES.filter((p) => {
+      if (!activePipelineKinds[p.kind]) return false;
+      if (
+        selectedRegion !== 'Todas' &&
+        !p.regions.includes(selectedRegion)
+      ) {
+        return false;
+      }
+      if (selectedCorridor !== 'all' && p.corridorId !== selectedCorridor) {
+        return false;
+      }
+      if (q) {
+        const match =
+          p.name.toLowerCase().includes(q) ||
+          p.code.toLowerCase().includes(q) ||
+          p.operator.toLowerCase().includes(q) ||
+          p.states.some((s) => s.toLowerCase().includes(q));
+        if (!match) return false;
+      }
+      return true;
+    });
+  }, [activePipelineKinds, selectedRegion, selectedCorridor, searchQuery]);
+
+  // Filtered nodes
+  const filteredNodes = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return INFRASTRUCTURE_NODES.filter((n) => {
+      if (!activeFacilityTypes[n.type]) return false;
+      if (selectedRegion !== 'Todas' && n.region !== selectedRegion) {
+        return false;
+      }
+      if (
+        selectedCorridor !== 'all' &&
+        !n.corridorIds.includes(selectedCorridor)
+      ) {
+        return false;
+      }
+      if (q) {
+        const match =
+          n.name.toLowerCase().includes(q) ||
+          n.shortName.toLowerCase().includes(q) ||
+          n.municipality.toLowerCase().includes(q) ||
+          n.state.toLowerCase().includes(q) ||
+          n.operator.toLowerCase().includes(q);
+        if (!match) return false;
+      }
+      return true;
+    });
+  }, [activeFacilityTypes, selectedRegion, selectedCorridor, searchQuery]);
+
+  // Facility counts (for sidebar counters based on region/corridor/search, before facility type toggle)
+  const facilityCounts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const counts: Record<FacilityType, number> = {
+      refinaria: 0,
+      ponto_entrega: 0,
+      termeletrica: 0,
+      estacao_compressao: 0,
+      terminal_exportacao: 0,
+      plataforma_offshore: 0,
+    };
+    INFRASTRUCTURE_NODES.forEach((n) => {
+      if (selectedRegion !== 'Todas' && n.region !== selectedRegion) return;
+      if (
+        selectedCorridor !== 'all' &&
+        !n.corridorIds.includes(selectedCorridor)
+      ) {
+        return;
+      }
+      if (q) {
+        const match =
+          n.name.toLowerCase().includes(q) ||
+          n.shortName.toLowerCase().includes(q) ||
+          n.municipality.toLowerCase().includes(q) ||
+          n.state.toLowerCase().includes(q) ||
+          n.operator.toLowerCase().includes(q);
+        if (!match) return;
+      }
+      counts[n.type] += 1;
+    });
+    return counts;
+  }, [selectedRegion, selectedCorridor, searchQuery]);
+
+  // Pipeline length by kind (for sidebar counters)
+  const pipelineKindKm = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const totals: Record<PipelineKind, number> = {
+      gasoduto: 0,
+      oleoduto: 0,
+    };
+    PIPELINES.forEach((p) => {
+      if (selectedRegion !== 'Todas' && !p.regions.includes(selectedRegion)) {
+        return;
+      }
+      if (selectedCorridor !== 'all' && p.corridorId !== selectedCorridor) {
+        return;
+      }
+      if (q) {
+        const match =
+          p.name.toLowerCase().includes(q) ||
+          p.code.toLowerCase().includes(q) ||
+          p.operator.toLowerCase().includes(q) ||
+          p.states.some((s) => s.toLowerCase().includes(q));
+        if (!match) return;
+      }
+      totals[p.kind] += p.lengthKm;
+    });
+    return totals;
+  }, [selectedRegion, selectedCorridor, searchQuery]);
+
+  const filteredPipelineKm = useMemo(
+    () => filteredPipelines.reduce((acc, p) => acc + p.lengthKm, 0),
+    [filteredPipelines]
+  );
+
+  const selectedNode = useMemo(
+    () => INFRASTRUCTURE_NODES.find((n) => n.id === selectedNodeId) ?? null,
+    [selectedNodeId]
+  );
+
+  const selectedPipeline = useMemo(
+    () => PIPELINES.find((p) => p.id === selectedPipelineId) ?? null,
+    [selectedPipelineId]
+  );
+
+  // Connected topology sets for selected node or pipeline
+  const { connectedNodeIds, connectedPipelineIds } = useMemo(() => {
+    const nodesSet = new Set<string>();
+    const pipesSet = new Set<string>();
+
+    if (selectedNode) {
+      nodesSet.add(selectedNode.id);
+      selectedNode.connectedNodeIds.forEach((id) => nodesSet.add(id));
+      selectedNode.connectedPipelineIds.forEach((id) => pipesSet.add(id));
+    } else if (selectedPipeline) {
+      pipesSet.add(selectedPipeline.id);
+      selectedPipeline.connectedNodeIds.forEach((id) => nodesSet.add(id));
+    }
+
+    return {
+      connectedNodeIds: nodesSet,
+      connectedPipelineIds: pipesSet,
+    };
+  }, [selectedNode, selectedPipeline]);
+
+  // Handlers
+  const handleRegionChange = useCallback(
+    (region: BrazilRegion | 'Todas') => {
+      setSelectedRegion(region);
+      const target = REGION_BOUNDS[region];
+      triggerCamera(target.center, target.zoom);
+    },
+    [triggerCamera]
+  );
+
+  const handleCorridorChange = useCallback(
+    (corridorId: CorridorId) => {
+      setSelectedCorridor(corridorId);
+      if (corridorId === 'all') {
+        const br = REGION_BOUNDS.Todas;
+        triggerCamera(br.center, br.zoom);
+        return;
+      }
+      const corridorPipes = PIPELINES.filter(
+        (p) => p.corridorId === corridorId
+      );
+      const corridorNodes = INFRASTRUCTURE_NODES.filter((n) =>
+        n.corridorIds.includes(corridorId)
+      );
+      const pts = [
+        ...corridorPipes.flatMap((p) => p.path),
+        ...corridorNodes.map((n) => n.position),
+      ];
+      if (pts.length > 1) {
+        triggerCamera(REGION_BOUNDS.Todas.center, 5, pts);
+      }
+    },
+    [triggerCamera]
+  );
+
+  const handleSelectNode = useCallback(
+    (node: InfrastructureNode) => {
+      setSelectedPipelineId(null);
+      setSelectedNodeId(node.id);
+      setActiveFacilityTypes((prev) => ({ ...prev, [node.type]: true }));
+      triggerCamera(node.position, 7);
+    },
+    [triggerCamera]
+  );
+
+  const handleSelectPipeline = useCallback(
+    (pipeline: PipelineSegment) => {
+      setSelectedNodeId(null);
+      setSelectedPipelineId(pipeline.id);
+      setActivePipelineKinds((prev) => ({ ...prev, [pipeline.kind]: true }));
+      triggerCamera(pipeline.path[0], 6, pipeline.path);
+    },
+    [triggerCamera]
+  );
+
+  const handleClearSelection = useCallback(() => {
+    setSelectedNodeId(null);
+    setSelectedPipelineId(null);
+    setIsolateConnected(false);
+  }, []);
+
+  const handleResetFilters = useCallback(() => {
+    setSearchQuery('');
+    setSelectedRegion('Todas');
+    setSelectedCorridor('all');
+    setActivePipelineKinds(DEFAULT_PIPELINE_KINDS);
+    setActiveFacilityTypes(DEFAULT_FACILITY_TYPES);
+    setSelectedNodeId(null);
+    setSelectedPipelineId(null);
+    setIsolateConnected(false);
+    triggerCamera(REGION_BOUNDS.Todas.center, REGION_BOUNDS.Todas.zoom);
+  }, [triggerCamera]);
+
+  const handleResetViewOnly = useCallback(() => {
+    triggerCamera(REGION_BOUNDS.Todas.center, REGION_BOUNDS.Todas.zoom);
+  }, [triggerCamera]);
+
+  const handleOpen3DPlatform = useCallback((node: InfrastructureNode) => {
+    setSelected3DNodeId(node.id);
+    setActiveView('plataformas3d');
+  }, []);
+
+  return (
+    <div className="h-screen w-screen flex flex-col overflow-hidden bg-slate-50 text-slate-900">
+      {/* Three-Zone Top Bar */}
+      <header className="h-14 shrink-0 bg-white border-b border-slate-200 px-4 lg:px-6 flex items-center justify-between gap-8 z-30">
+        {/* Zone 1: Single-line Brand Wordmark */}
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={() => setMobileFiltersOpen((prev) => !prev)}
+            className="lg:hidden p-2 -ml-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md"
+            aria-label="Abrir filtros da rede"
+          >
+            <SlidersHorizontal className="w-4 h-4" />
+          </button>
+          <span className="text-base lg:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 font-display">
+            Malha Energética Brasil
+          </span>
+        </div>
+
+        {/* Zone 2: Clean Text Navigation Links */}
+        <nav
+          className="hidden md:flex items-center gap-6 text-sm font-medium"
+          aria-label="Modos de visualização"
+        >
+          {(
+            [
+              { id: 'mapa', label: 'Mapa Geral' },
+              { id: 'plataformas3d', label: 'Plataformas 3D' },
+              { id: 'tabela', label: 'Tabela de Ativos' },
+              { id: 'corredores', label: 'Corredores Integrados' },
+              { id: 'materiais', label: 'Estudos e materiais' },
+            ] as { id: WorkspaceView; label: string }[]
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setActiveView(item.id)}
+              className={`py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 ${
+                activeView === item.id
+                  ? 'border-sky-600 text-slate-900 font-semibold'
+                  : 'border-transparent text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        {/* Zone 3: Single Primary Action */}
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveView('mapa');
+              handleResetFilters();
+            }}
+            className="px-4 py-2 text-xs font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+          >
+            Visão Brasil
+          </button>
+        </div>
+      </header>
+
+      {/* Mobile Secondary View Switcher (only on small screens) */}
+      <div className="flex md:hidden border-b border-slate-200 bg-white px-4 py-1.5 gap-4 overflow-x-auto text-xs font-medium shrink-0">
+        {(
+          [
+            { id: 'mapa', label: 'Mapa Geral' },
+            { id: 'plataformas3d', label: 'Plataformas 3D' },
+            { id: 'tabela', label: 'Tabela de Ativos' },
+            { id: 'corredores', label: 'Corredores Integrados' },
+            { id: 'materiais', label: 'Estudos e materiais' },
+          ] as { id: WorkspaceView; label: string }[]
+        ).map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setActiveView(item.id)}
+            className={`py-1 whitespace-nowrap shrink-0 border-b-2 ${
+              activeView === item.id
+                ? 'border-sky-600 text-slate-900 font-semibold'
+                : 'border-transparent text-slate-500'
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Main Split Workspace */}
+      <div className="flex-1 flex min-h-0 relative">
+        {/* Desktop Sidebar — oculta na página de Estudos e materiais */}
+        {activeView !== 'materiais' && (
+          <div className="hidden lg:flex h-full">
+          <NetworkSidebar
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            selectedRegion={selectedRegion}
+            onRegionChange={handleRegionChange}
+            activePipelineKinds={activePipelineKinds}
+            onTogglePipelineKind={(kind) =>
+              setActivePipelineKinds((prev) => ({
+                ...prev,
+                [kind]: !prev[kind],
+              }))
+            }
+            activeFacilityTypes={activeFacilityTypes}
+            onToggleFacilityType={(type) =>
+              setActiveFacilityTypes((prev) => ({
+                ...prev,
+                [type]: !prev[type],
+              }))
+            }
+            selectedCorridor={selectedCorridor}
+            onCorridorChange={handleCorridorChange}
+            filteredPipelineCount={filteredPipelines.length}
+            filteredPipelineKm={filteredPipelineKm}
+            filteredNodeCount={filteredNodes.length}
+            facilityCounts={facilityCounts}
+            pipelineKindKm={pipelineKindKm}
+            onResetFilters={handleResetFilters}
+          />
+          </div>
+        )}
+
+        {/* Mobile Filters Slide-Over */}
+        {mobileFiltersOpen && (
+          <div className="fixed inset-0 z-40 lg:hidden flex">
+            <div
+              className="fixed inset-0 bg-slate-900/40"
+              onClick={() => setMobileFiltersOpen(false)}
+            />
+            <div className="relative z-50 w-[310px] max-w-[85vw] h-full bg-white shadow-xl flex flex-col">
+              <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200">
+                <span className="text-sm font-semibold text-slate-900">
+                  Filtros da Malha
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen(false)}
+                  className="p-1 text-slate-500 hover:text-slate-900"
+                  aria-label="Fechar filtros"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="flex-1 min-h-0">
+                <NetworkSidebar
+                  searchQuery={searchQuery}
+                  onSearchChange={setSearchQuery}
+                  selectedRegion={selectedRegion}
+                  onRegionChange={(r) => {
+                    handleRegionChange(r);
+                    setMobileFiltersOpen(false);
+                  }}
+                  activePipelineKinds={activePipelineKinds}
+                  onTogglePipelineKind={(kind) =>
+                    setActivePipelineKinds((prev) => ({
+                      ...prev,
+                      [kind]: !prev[kind],
+                    }))
+                  }
+                  activeFacilityTypes={activeFacilityTypes}
+                  onToggleFacilityType={(type) =>
+                    setActiveFacilityTypes((prev) => ({
+                      ...prev,
+                      [type]: !prev[type],
+                    }))
+                  }
+                  selectedCorridor={selectedCorridor}
+                  onCorridorChange={(c) => {
+                    handleCorridorChange(c);
+                    setMobileFiltersOpen(false);
+                  }}
+                  filteredPipelineCount={filteredPipelines.length}
+                  filteredPipelineKm={filteredPipelineKm}
+                  filteredNodeCount={filteredNodes.length}
+                  facilityCounts={facilityCounts}
+                  pipelineKindKm={pipelineKindKm}
+                  onResetFilters={handleResetFilters}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Primary Content Viewport */}
+        <main className="flex-1 min-w-0 h-full relative flex">
+          {activeView === 'mapa' && (
+            <>
+              <div className="flex-1 min-w-0 h-full">
+                {/* Mapa Leaflet com GeoJSON local — sem provedor externo
+                    nem chave de API. */}
+                <BrazilPipelineMap
+                  pipelines={filteredPipelines}
+                  nodes={filteredNodes}
+                  selectedNodeId={selectedNodeId}
+                  selectedPipelineId={selectedPipelineId}
+                  connectedNodeIds={connectedNodeIds}
+                  connectedPipelineIds={connectedPipelineIds}
+                  isolateConnected={isolateConnected}
+                  cameraTarget={cameraTarget}
+                  onSelectNode={handleSelectNode}
+                  onSelectPipeline={handleSelectPipeline}
+                  onClearSelection={handleClearSelection}
+                  onResetView={handleResetViewOnly}
+                  onToggleIsolate={() =>
+                    setIsolateConnected((prev) => !prev)
+                  }
+                  onOpen3D={handleOpen3DPlatform}
+                />
+              </div>
+
+              {(selectedNode || selectedPipeline) && (
+                <div className="hidden sm:flex h-full">
+                  <AssetInspector
+                    selectedNode={selectedNode}
+                    selectedPipeline={selectedPipeline}
+                    allNodes={INFRASTRUCTURE_NODES}
+                    allPipelines={PIPELINES}
+                    isolateConnected={isolateConnected}
+                    onToggleIsolate={() => setIsolateConnected((prev) => !prev)}
+                    onSelectNode={handleSelectNode}
+                    onSelectPipeline={handleSelectPipeline}
+                    onOpen3D={handleOpen3DPlatform}
+                    onClose={handleClearSelection}
+                  />
+                </div>
+              )}
+
+              {/* Mobile Inspector Drawer */}
+              {(selectedNode || selectedPipeline) && (
+                <div className="sm:hidden fixed inset-x-0 bottom-0 z-30 h-[55vh] bg-white border-t border-slate-200 shadow-2xl">
+                  <AssetInspector
+                    selectedNode={selectedNode}
+                    selectedPipeline={selectedPipeline}
+                    allNodes={INFRASTRUCTURE_NODES}
+                    allPipelines={PIPELINES}
+                    isolateConnected={isolateConnected}
+                    onToggleIsolate={() => setIsolateConnected((prev) => !prev)}
+                    onSelectNode={handleSelectNode}
+                    onSelectPipeline={handleSelectPipeline}
+                    onOpen3D={handleOpen3DPlatform}
+                    onClose={handleClearSelection}
+                  />
+                </div>
+              )}
+            </>
+          )}
+
+          {activeView === 'plataformas3d' && (
+            <Platform3DViewer
+              offshoreNodes={offshoreNodes}
+              selectedNodeId={selected3DNodeId}
+              onSelectNodeId={setSelected3DNodeId}
+              onLocateOnMap={(node) => {
+                setActiveView('mapa');
+                handleSelectNode(node);
+              }}
+            />
+          )}
+
+          {activeView === 'tabela' && (
+            <AssetTableView
+              pipelines={filteredPipelines}
+              nodes={filteredNodes}
+              onLocateNode={(node) => {
+                setActiveView('mapa');
+                handleSelectNode(node);
+              }}
+              onLocatePipeline={(pipeline) => {
+                setActiveView('mapa');
+                handleSelectPipeline(pipeline);
+              }}
+              onOpen3D={handleOpen3DPlatform}
+              onResetFilters={handleResetFilters}
+            />
+          )}
+
+          {activeView === 'corredores' && (
+            <CorridorsOverview
+              allPipelines={PIPELINES}
+              allNodes={INFRASTRUCTURE_NODES}
+              onSelectCorridorOnMap={(corridorId) => {
+                setActiveView('mapa');
+                handleCorridorChange(corridorId);
+              }}
+            />
+          )}
+
+          {activeView === 'materiais' && <MaterialsView />}
+        </main>
+      </div>
+    </div>
+  );
+}

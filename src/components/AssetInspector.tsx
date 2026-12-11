@@ -1,0 +1,398 @@
+import React from 'react';
+import {
+  ArrowUpRight,
+  Box,
+  GitFork,
+  MapPin,
+  Network,
+  X,
+} from 'lucide-react';
+import {
+  FACILITY_TYPE_META,
+  PIPELINE_KIND_META,
+} from '../data/brazilEnergyNetwork';
+import { InfrastructureNode, PipelineSegment } from '../types/network';
+import { FacilityGlyph } from './FacilityGlyph';
+
+interface AssetInspectorProps {
+  selectedNode: InfrastructureNode | null;
+  selectedPipeline: PipelineSegment | null;
+  allNodes: InfrastructureNode[];
+  allPipelines: PipelineSegment[];
+  isolateConnected: boolean;
+  onToggleIsolate: () => void;
+  onSelectNode: (node: InfrastructureNode) => void;
+  onSelectPipeline: (pipeline: PipelineSegment) => void;
+  onOpen3D?: (node: InfrastructureNode) => void;
+  onClose: () => void;
+}
+
+export const AssetInspector: React.FC<AssetInspectorProps> = ({
+  selectedNode,
+  selectedPipeline,
+  allNodes,
+  allPipelines,
+  isolateConnected,
+  onToggleIsolate,
+  onSelectNode,
+  onSelectPipeline,
+  onOpen3D,
+  onClose,
+}) => {
+  if (!selectedNode && !selectedPipeline) return null;
+
+  if (selectedNode) {
+    const meta = FACILITY_TYPE_META[selectedNode.type];
+    const connectedPipelines = allPipelines.filter((p) =>
+      selectedNode.connectedPipelineIds.includes(p.id)
+    );
+    const connectedNodes = allNodes.filter((n) =>
+      selectedNode.connectedNodeIds.includes(n.id)
+    );
+
+    return (
+      <aside className="w-full sm:w-[360px] shrink-0 h-full bg-white border-l border-slate-200 flex flex-col overflow-hidden">
+        <div className="px-4 py-3.5 border-b border-slate-200 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-xs text-slate-500">
+              <span
+                className="inline-flex items-center justify-center w-5 h-5 rounded text-white shrink-0"
+                style={{ backgroundColor: meta.color }}
+              >
+                <FacilityGlyph type={selectedNode.type} size={12} />
+              </span>
+              <span className="truncate font-medium text-slate-700">
+                {meta.label}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>{selectedNode.region}</span>
+            </div>
+            <h2 className="mt-1.5 text-base font-semibold text-slate-900 leading-snug">
+              {selectedNode.name}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md transition-colors shrink-0"
+            aria-label="Fechar painel de detalhes"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto gis-scroll p-4 space-y-5">
+          {/* Topology Isolation CTA */}
+          <button
+            type="button"
+            onClick={onToggleIsolate}
+            className={`w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-lg border transition-colors ${
+              isolateConnected
+                ? 'bg-slate-900 text-white border-slate-900 hover:bg-slate-800'
+                : 'bg-sky-50 text-sky-900 border-sky-200 hover:bg-sky-100'
+            }`}
+          >
+            <Network className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>
+              {isolateConnected
+                ? 'Mostrando apenas infraestrutura conectada'
+                : 'Isolar infraestrutura conectada no mapa'}
+            </span>
+          </button>
+
+          {selectedNode.type === 'plataforma_offshore' && onOpen3D && (
+            <button
+              type="button"
+              onClick={() => onOpen3D(selectedNode)}
+              className="w-full flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-semibold rounded-lg bg-teal-700 text-white hover:bg-teal-800 transition-colors"
+            >
+              <Box className="w-4 h-4" aria-hidden="true" />
+              <span>Inspecionar Plataforma em 3D</span>
+            </button>
+          )}
+
+          {/* Key Specs */}
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 py-3 border-y border-slate-100 text-xs">
+            <div>
+              <dt className="text-slate-500">Município / UF</dt>
+              <dd className="mt-0.5 font-medium text-slate-900">
+                {selectedNode.municipality}, {selectedNode.state}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">Operadora</dt>
+              <dd className="mt-0.5 font-medium text-slate-900">
+                {selectedNode.operator}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">Capacidade Nominal</dt>
+              <dd className="mt-0.5 font-mono font-medium text-slate-900 tabular-nums">
+                {selectedNode.capacityLabel}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">Produto / Matriz</dt>
+              <dd className="mt-0.5 font-medium text-slate-900">
+                {selectedNode.fuelOrProduct}
+              </dd>
+            </div>
+            <div className="col-span-2">
+              <dt className="text-slate-500">Coordenadas</dt>
+              <dd className="mt-0.5 font-mono text-slate-700 tabular-nums">
+                {selectedNode.position.lat.toFixed(3)},{' '}
+                {selectedNode.position.lng.toFixed(3)}
+              </dd>
+            </div>
+          </dl>
+
+          {selectedNode.offshoreSpec && (
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-2 text-xs">
+              <div className="font-semibold text-slate-800">
+                Engenharia Offshore & Submarina
+              </div>
+              <div className="grid grid-cols-1 gap-1.5 text-[11px]">
+                <div>
+                  <span className="text-slate-500">Bacia / Lâmina d&apos;água: </span>
+                  <span className="font-medium text-slate-900">
+                    {selectedNode.offshoreSpec.basin} ·{' '}
+                    {selectedNode.offshoreSpec.waterDepthM}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500">Escoamento: </span>
+                  <span className="font-medium text-teal-800">
+                    {selectedNode.offshoreSpec.offloadingMethod}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500">Unidades: </span>
+                  <span className="text-slate-800">
+                    {selectedNode.offshoreSpec.platforms.join(', ')}
+                  </span>
+                </div>
+                <div className="text-slate-600 leading-relaxed pt-1 border-t border-slate-200">
+                  {selectedNode.offshoreSpec.subseaDetails}
+                </div>
+              </div>
+            </div>
+          )}
+
+          <p className="text-xs text-slate-600 leading-relaxed">
+            {selectedNode.description}
+          </p>
+
+          {/* Connected Pipelines */}
+          <div>
+            <h3 className="text-xs font-semibold text-slate-800 mb-2 flex items-center gap-1.5">
+              <GitFork className="w-3.5 h-3.5 text-slate-500" />
+              <span>Dutos Conectados ({connectedPipelines.length})</span>
+            </h3>
+            <div className="space-y-1.5">
+              {connectedPipelines.map((p) => {
+                const pMeta = PIPELINE_KIND_META[p.kind];
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => onSelectPipeline(p)}
+                    className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: pMeta.color }}
+                        />
+                        <span>{pMeta.label}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono">{p.lengthKm} km</span>
+                      </div>
+                      <div className="text-xs font-medium text-slate-900 truncate mt-0.5">
+                        {p.name}
+                      </div>
+                    </div>
+                    <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Connected Nodes */}
+          <div>
+            <h3 className="text-xs font-semibold text-slate-800 mb-2 flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5 text-slate-500" />
+              <span>Unidades Interligadas ({connectedNodes.length})</span>
+            </h3>
+            <div className="space-y-1.5">
+              {connectedNodes.map((n) => {
+                const nMeta = FACILITY_TYPE_META[n.type];
+                return (
+                  <button
+                    key={n.id}
+                    type="button"
+                    onClick={() => onSelectNode(n)}
+                    className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className="w-5 h-5 rounded flex items-center justify-center text-white shrink-0"
+                        style={{ backgroundColor: nMeta.color }}
+                      >
+                        <FacilityGlyph type={n.type} size={11} />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-xs font-medium text-slate-900 truncate">
+                          {n.shortName}
+                        </div>
+                        <div className="text-[11px] text-slate-500 truncate">
+                          {nMeta.label} · {n.state}
+                        </div>
+                      </div>
+                    </div>
+                    <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </aside>
+    );
+  }
+
+  // Pipeline Inspector
+  if (!selectedPipeline) return null;
+  const pMeta = PIPELINE_KIND_META[selectedPipeline.kind];
+  const connectedNodes = allNodes.filter((n) =>
+    selectedPipeline.connectedNodeIds.includes(n.id)
+  );
+
+  return (
+    <aside className="w-full sm:w-[360px] shrink-0 h-full bg-white border-l border-slate-200 flex flex-col overflow-hidden">
+      <div className="px-4 py-3.5 border-b border-slate-200 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 text-xs text-slate-500">
+            <span
+              className="inline-block w-2.5 h-2.5 rounded-full shrink-0"
+              style={{ backgroundColor: pMeta.color }}
+            />
+            <span className="font-medium text-slate-700">{pMeta.label}</span>
+            <span aria-hidden="true">·</span>
+            <span className="font-mono">{selectedPipeline.code}</span>
+            <span aria-hidden="true">·</span>
+            <span>{selectedPipeline.status}</span>
+          </div>
+          <h2 className="mt-1.5 text-base font-semibold text-slate-900 leading-snug">
+            {selectedPipeline.name}
+          </h2>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md transition-colors shrink-0"
+          aria-label="Fechar painel de detalhes"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      <div className="flex-1 overflow-y-auto gis-scroll p-4 space-y-5">
+        <button
+          type="button"
+          onClick={onToggleIsolate}
+          className={`w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-lg border transition-colors ${
+            isolateConnected
+              ? 'bg-slate-900 text-white border-slate-900 hover:bg-slate-800'
+              : 'bg-sky-50 text-sky-900 border-sky-200 hover:bg-sky-100'
+          }`}
+        >
+          <Network className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>
+            {isolateConnected
+              ? 'Mostrando apenas unidades deste duto'
+              : 'Isolar infraestrutura conectada ao duto'}
+          </span>
+        </button>
+
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 py-3 border-y border-slate-100 text-xs">
+          <div>
+            <dt className="text-slate-500">Operadora</dt>
+            <dd className="mt-0.5 font-medium text-slate-900">
+              {selectedPipeline.operator}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-slate-500">Extensão</dt>
+            <dd className="mt-0.5 font-mono font-medium text-slate-900">
+              {selectedPipeline.lengthKm.toLocaleString('pt-BR')} km
+            </dd>
+          </div>
+          <div>
+            <dt className="text-slate-500">Diâmetro</dt>
+            <dd className="mt-0.5 font-mono font-medium text-slate-900">
+              {selectedPipeline.diameterInches}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-slate-500">Capacidade</dt>
+            <dd className="mt-0.5 font-mono font-medium text-slate-900">
+              {selectedPipeline.capacityLabel}
+            </dd>
+          </div>
+          <div className="col-span-2">
+            <dt className="text-slate-500">Regiões & Estados</dt>
+            <dd className="mt-0.5 font-medium text-slate-900">
+              {selectedPipeline.regions.join(', ')} ·{' '}
+              <span className="font-mono text-slate-700">
+                {selectedPipeline.states.join(' / ')}
+              </span>
+            </dd>
+          </div>
+        </dl>
+
+        <p className="text-xs text-slate-600 leading-relaxed">
+          {selectedPipeline.description}
+        </p>
+
+        <div>
+          <h3 className="text-xs font-semibold text-slate-800 mb-2">
+            Infraestrutura Integrada ao Duto ({connectedNodes.length})
+          </h3>
+          <div className="space-y-1.5">
+            {connectedNodes.map((n) => {
+              const nMeta = FACILITY_TYPE_META[n.type];
+              return (
+                <button
+                  key={n.id}
+                  type="button"
+                  onClick={() => onSelectNode(n)}
+                  className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className="w-5 h-5 rounded flex items-center justify-center text-white shrink-0"
+                      style={{ backgroundColor: nMeta.color }}
+                    >
+                      <FacilityGlyph type={n.type} size={11} />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-medium text-slate-900 truncate">
+                        {n.name}
+                      </div>
+                      <div className="text-[11px] text-slate-500 truncate">
+                        {nMeta.label} · {n.municipality}/{n.state}
+                      </div>
+                    </div>
+                  </div>
+                  <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </aside>
+  );
+};
