@@ -933,11 +933,11 @@ export const PIPELINES: PipelineSegment[] = [
     states: ['SP'],
     lengthKm: 215,
     diameterInches: '16"',
-    capacityLabel: '4,2 MMm³/dia',
+    capacityLabel: '4,2 MMm³/dia (histórico, pré-hibernação)',
     status: 'Em Operação',
     corridorId: 'offshore-bacias',
     description:
-      'Ligação dutoviária submarina direta à costa sem uso de FPSO, conectando a plataforma fixa PMLZ-1 (Merluza/Lagosta) à Refinaria Presidente Bernardes (RPBC) em Cubatão.',
+      'Ligação dutoviária submarina direta à costa sem uso de FPSO, conectando a plataforma fixa PMLZ-1 (Merluza/Lagosta) à Refinaria Presidente Bernardes (RPBC) em Cubatão. Sem fluxo de produção desde a hibernação da PMLZ-1 (produção interrompida em mar/2020).',
     path: [
       { lat: -25.25, lng: -45.28 },
       { lat: -24.55, lng: -45.88 },
@@ -948,9 +948,11 @@ export const PIPELINES: PipelineSegment[] = [
     classificationStatus: 'parcial',
     officialIdentification: 'Merluza×RPBC Cubatão',
     sourceId: 'Identificação ANP individual Não confirmado',
-    baseDate: '2026-04-17',
-    sourceUrl: 'https://www.gov.br/anp/pt-br/assuntos/exploracao-e-producao-de-oleo-e-gas/dados-de-e-p',
-    connectionNote: 'Classe inferida pela função de escoamento.',
+    baseDate: '2026-11',
+    sourceUrl:
+      'https://mz-prod-cvm.s3.amazonaws.com/9512/IPE/2020/f7f65184-c4e3-49dd-9ca1-fee90b8770f3/20200807120748988707_9512_782322.pdf',
+    connectionNote:
+      'Classe inferida pela função de escoamento. Plataforma PMLZ-1 hibernada desde 2020 (Petrobras, ago/2020); duto sem escoamento de produção confirmado.',
   },
   {
     id: 'gas-presal-rota2-3',
@@ -1058,16 +1060,16 @@ export const PIPELINES: PipelineSegment[] = [
     name: 'Dutos Submarinos Sergipe Águas Rasas → Atalaia (Direto à Costa)',
     code: 'SE-RASAS',
     kind: 'oleoduto',
-    operator: 'Petrobras / Carmo',
+    operator: 'Petrobras',
     regions: ['Nordeste'],
     states: ['SE'],
     lengthKm: 48,
     diameterInches: '12" / 14"',
-    capacityLabel: '25 kbpd · 1,8 MMm³/dia',
+    capacityLabel: '25 kbpd · 1,8 MMm³/dia (histórico, pré-interrupção)',
     status: 'Em Operação',
     corridorId: 'offshore-bacias',
     description:
-      'Escoamento direto de plataformas fixas em águas rasas (Guaricema, Caioba, Camorim, Dourado) sem FPSO até o polo de processamento em Atalaia/Aracaju.',
+      'Escoamento direto de plataformas fixas em águas rasas (Guaricema, Caioba, Camorim, Dourado) sem FPSO até o polo de processamento em Atalaia/Aracaju. Sem fluxo de produção desde a interrupção de mar/2020; campos em descomissionamento (licença IBAMA renovada, DOU 16/12/2025).',
     path: [
       { lat: -11.12, lng: -36.82 },
       { lat: -10.947, lng: -37.073 },
@@ -1080,7 +1082,8 @@ export const PIPELINES: PipelineSegment[] = [
     sourceId: 'Identificação ANP individual Não confirmado',
     baseDate: '2026-04-17',
     sourceUrl: 'https://www.gov.br/anp/pt-br/assuntos/exploracao-e-producao-de-oleo-e-gas/dados-de-e-p',
-    connectionNote: 'Agregado óleo+gás; situação frente ao descomissionamento Não confirmado.',
+    connectionNote:
+      'Agregado óleo+gás; campos em descomissionamento, produção interrompida desde mar/2020 (licença IBAMA, DOU 16/12/2025).',
   },
   {
     id: 'gas-seap-sergipe',
@@ -3364,8 +3367,8 @@ export const INFRASTRUCTURE_NODES: InfrastructureNode[] = [
   // PLATAFORMAS E CAMPOS OFFSHORE (PRÉ-SAL, BACIA DE CAMPOS/SANTOS, ES, BA, SE/AL)
   {
     id: 'off-buzios',
-    name: 'Campo de Búzios (P-74, P-75, P-76, P-77, FPSO Almirante Barroso & Tamandaré)',
-    shortName: 'Búzios (P-74..77)',
+    name: 'Campo de Búzios (P-74, P-75, P-76, P-77, P-78, P-79, FPSO Almirante Barroso & Tamandaré)',
+    shortName: 'Búzios (P-74..79)',
     type: 'plataforma_offshore',
     region: 'Sudeste',
     state: 'RJ',
@@ -3378,7 +3381,7 @@ export const INFRASTRUCTURE_NODES: InfrastructureNode[] = [
     connectedPipelineIds: ['gas-presal-rota2-3'],
     connectedNodeIds: ['off-libra-mero', 'pe-itaborai', 'pe-cabiunas'],
     description:
-      'Maior campo de petróleo em águas profundas do mundo, operando com múltiplas unidades FPSO (P-74 a P-77, Almirante Barroso e Almirante Tamandaré) conectadas à Rota 3.',
+      'Maior campo de petróleo em águas profundas do mundo, operando com oito unidades FPSO (P-74 a P-79, Almirante Barroso e Almirante Tamandaré — lista ANP de unidades em operação, nov/2026) conectadas à Rota 3.',
     offshoreSpec: {
       basin: 'Bacia de Santos (Pré-Sal)',
       waterDepthM: '1.600 – 2.100 m',
@@ -3388,6 +3391,8 @@ export const INFRASTRUCTURE_NODES: InfrastructureNode[] = [
         'P-75',
         'P-76',
         'P-77',
+        'P-78',
+        'P-79',
         'FPSO Almirante Barroso',
         'FPSO Almirante Tamandaré',
       ],
@@ -3626,14 +3631,19 @@ export const INFRASTRUCTURE_NODES: InfrastructureNode[] = [
     state: 'SP',
     municipality: 'Offshore Baixada Santista (SP)',
     operator: 'Petrobras',
-    capacityLabel: '4,2 MMm³/dia',
+    capacityLabel: '4,2 MMm³/dia (histórico, pré-hibernação)',
     fuelOrProduct: 'Gás Natural & Condensado (Sem FPSO)',
     position: { lat: -25.25, lng: -45.28 },
     corridorIds: ['offshore-bacias', 'sudeste-nts'],
     connectedPipelineIds: ['gas-merluza-cubatao'],
     connectedNodeIds: ['ref-rpbc'],
     description:
-      'Campos produtores de gás natural não-associado operados via plataforma fixa PMLZ-1 e poços submarinos de Lagosta, com escoamento direto por duto até Cubatão (RPBC), sem FPSO.',
+      'Campos de gás natural não-associado operados via plataforma fixa PMLZ-1 e poços submarinos de Lagosta, com escoamento por duto até Cubatão (RPBC), sem FPSO. Produção interrompida desde mar/2020 e plataforma hibernada por decisão da Petrobras (ago/2020); ausente da lista ANP de unidades em operação (nov/2026).',
+    status:
+      'Hibernada — produção interrompida desde mar/2020 (Petrobras, ago/2020); ausente da lista ANP de unidades em operação (nov/2026)',
+    baseDate: '2026-11',
+    sourceUrl:
+      'https://mz-prod-cvm.s3.amazonaws.com/9512/IPE/2020/f7f65184-c4e3-49dd-9ca1-fee90b8770f3/20200807120748988707_9512_782322.pdf',
     offshoreSpec: {
       basin: 'Bacia de Santos (Pós-Sal)',
       waterDepthM: '135 m (PMLZ-1) – 260 m (Lagosta)',
@@ -3680,8 +3690,8 @@ export const INFRASTRUCTURE_NODES: InfrastructureNode[] = [
   },
   {
     id: 'off-campos-semi',
-    name: 'Bacia de Campos Central — Semissubmersíveis (Marlim / Roncador: P-51, P-52, P-56, P-62)',
-    shortName: 'Campos (P-51/52/56)',
+    name: 'Bacia de Campos Central — Semissubmersíveis e FPSOs (Marlim / Roncador: P-40, P-51, P-54, P-55, P-56, P-62)',
+    shortName: 'Campos (Marlim/Roncador)',
     type: 'plataforma_offshore',
     region: 'Sudeste',
     state: 'RJ',
@@ -3694,17 +3704,24 @@ export const INFRASTRUCTURE_NODES: InfrastructureNode[] = [
     connectedPipelineIds: ['gas-presal-rota2-3'],
     connectedNodeIds: ['pe-cabiunas', 'te-porto-acu'],
     description:
-      'Polo clássico da Bacia de Campos com grandes plataformas semissubmersíveis de produção (P-51, P-52, P-56, P-62) e novos FPSOs de revitalização (Anna Nery e Anita Garibaldi) ligados a Cabiúnas.',
+      'Polo clássico da Bacia de Campos com grandes plataformas semissubmersíveis de produção (P-40, P-51, P-55, P-56), FPSOs (P-54, P-62) e novos FPSOs de revitalização (Anna Nery e Anita Garibaldi) ligados a Cabiúnas. A P-52 (Roncador) está com a produção parada desde out/2025 e o reinício foi adiado, fora da lista ANP de unidades em operação (nov/2026).',
+    status:
+      'Em operação (agrupamento); P-52 parada desde out/2025, reinício adiado — ausente da lista ANP de unidades em operação (nov/2026)',
+    baseDate: '2026-09',
+    sourceUrl: 'https://investidor10.com.br/acoes/link_comunicado/PETR4/53440/',
     offshoreSpec: {
       basin: 'Bacia de Campos',
       waterDepthM: '1.100 – 1.800 m',
       archetype: 'semissubmersivel',
       platforms: [
+        'P-40 (Marlim)',
         'P-51 (Marlim Sul)',
-        'P-52 (Roncador)',
+        'P-54 (Roncador)',
+        'P-55 (Roncador)',
         'P-56 (Marlim Sul)',
         'P-62 (Roncador)',
         'FPSO Anna Nery & Anita Garibaldi',
+        'P-52 (Roncador) — parada desde out/2025, reinício adiado',
       ],
       hasDirectPipelineToShore: true,
       offloadingMethod: 'Oleodutos & Gasodutos Submarinos para Cabiúnas/Macaé',
@@ -3748,15 +3765,19 @@ export const INFRASTRUCTURE_NODES: InfrastructureNode[] = [
     region: 'Nordeste',
     state: 'SE',
     municipality: 'Offshore Aracaju / Barra dos Coqueiros (SE)',
-    operator: 'Petrobras / Carmo Energy',
-    capacityLabel: '25 kbpd · 1,8 MMm³/dia',
+    operator: 'Petrobras (descomissionamento)',
+    capacityLabel: '25 kbpd · 1,8 MMm³/dia (histórico, pré-interrupção)',
     fuelOrProduct: 'Óleo & Gás (Plataformas Fixas sem FPSO)',
     position: { lat: -11.12, lng: -36.82 },
     corridorIds: ['offshore-bacias', 'nordeste-tag'],
     connectedPipelineIds: ['gas-sergipe-rasas'],
     connectedNodeIds: ['ute-porto-sergipe', 'pe-pilar'],
     description:
-      'Conjunto de plataformas fixas costeiras em lâmina d’água rasa na Bacia de Sergipe-Alagoas com escoamento integral via dutos submarinos diretos até o continente.',
+      'Conjunto de plataformas fixas costeiras em lâmina d’água rasa na Bacia de Sergipe-Alagoas, com escoamento por dutos submarinos diretos até o continente. Produção interrompida desde mar/2020, sem retomada; campos em descomissionamento, com licença do IBAMA renovada para essa atividade e sem autorização de produção (DOU 16/12/2025). Ausentes da lista ANP de unidades em operação (nov/2026).',
+    status:
+      'Em descomissionamento — produção interrompida desde mar/2020; licença IBAMA de descomissionamento renovada (DOU 16/12/2025), sem produção autorizada',
+    baseDate: '2025-12-16',
+    sourceUrl: 'https://www.in.gov.br/web/dou/-/aviso-de-licenca-675714711',
     offshoreSpec: {
       basin: 'Bacia de Sergipe-Alagoas (Águas Rasas)',
       waterDepthM: '15 – 40 m (Jaquetas Fixas)',

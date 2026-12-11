@@ -208,6 +208,14 @@ export const AssetInspector: React.FC<AssetInspectorProps> = ({
                 <div className="text-slate-600 leading-relaxed pt-1 border-t border-slate-200">
                   {selectedNode.offshoreSpec.subseaDetails}
                 </div>
+                {selectedNode.type === 'plataforma_offshore' && (
+                  <p className="text-[11px] text-slate-600 leading-relaxed">
+                    Neste atlas, as plataformas aparecem como agrupamentos de
+                    escoamento ligados aos dutos. O cadastro completo de
+                    unidades — 79 em operação na lista da ANP (nov/2026),
+                    incluindo outras operadoras — está no Atlântico Offshore.
+                  </p>
+                )}
                 <a
                   href="https://atlantico-offshore.pages.dev/"
                   target="_blank"
