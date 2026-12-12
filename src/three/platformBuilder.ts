@@ -749,6 +749,95 @@ export function buildPlatformRig(
     reel.position.set(-9.1, 1.65, 1.1);
     topsidesGroup.add(reel);
 
+    // Navio aliviador (shuttle tanker) em tandem à popa, com mangote
+    // flutuante ligando o carretel ao manifold de proa do aliviador.
+    // Paridade entre níveis (orientação Taref): o nível 2 (Canvas) já
+    // desenhava o aliviador a partir do escoamento cadastrado; o nível 1
+    // (WebGL2) tinha só o carretel, sem o navio na outra ponta. Aparece
+    // apenas nos polos cujo escoamento é por aliviador/offloading
+    // marítimo — mesma regra do PlatformCanvasFallback.
+    const hasShuttleTanker = /aliviador|offloading/i.test(
+      node.offshoreSpec?.offloadingMethod ?? ''
+    );
+    if (hasShuttleTanker) {
+      const tanker = new THREE.Group();
+      tanker.position.set(-14.5, 0, 12.5);
+      // Proa (+X local) apontada para a popa do FPSO.
+      tanker.rotation.y = 1.12;
+
+      const tankerHull = new THREE.Mesh(
+        createFPSOHullGeometry(11, 3.4, 1.5),
+        hullNavyMat
+      );
+      tankerHull.position.y = -0.75;
+      tankerHull.castShadow = !opts.isSoftwareGl;
+      tanker.add(tankerHull);
+
+      // Fundo vermelho antifouling, como no casco do FPSO
+      const tankerKeel = new THREE.Mesh(
+        createFPSOHullGeometry(10.7, 3.25, 0.7),
+        bootRedMat
+      );
+      tankerKeel.position.y = -1.35;
+      tanker.add(tankerKeel);
+
+      const tankerDeck = new THREE.Mesh(
+        new THREE.BoxGeometry(9.6, 0.22, 3.0),
+        deckMat
+      );
+      tankerDeck.position.set(-0.3, 0.82, 0);
+      tanker.add(tankerDeck);
+
+      // Tanques de carga / convés de tubulações
+      const cargoLine = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.14, 8.6, 8),
+        orangeMat
+      );
+      cargoLine.rotation.z = Math.PI / 2;
+      cargoLine.position.set(0.2, 1.12, 0);
+      tanker.add(cargoLine);
+
+      // Superestrutura à popa do aliviador
+      const tankerQuarters = new THREE.Mesh(
+        new THREE.BoxGeometry(1.8, 1.7, 2.7),
+        steelLightMat
+      );
+      tankerQuarters.position.set(-4.2, 1.75, 0);
+      tankerQuarters.castShadow = !opts.isSoftwareGl;
+      tanker.add(tankerQuarters);
+
+      const tankerBridge = new THREE.Mesh(
+        new THREE.BoxGeometry(0.8, 0.55, 3.0),
+        glassMat
+      );
+      tankerBridge.position.set(-3.7, 2.75, 0);
+      tanker.add(tankerBridge);
+
+      // Manifold de proa (ponto de conexão do mangote)
+      const bowManifold = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.32, 0.32, 0.9, 10),
+        orangeMat
+      );
+      bowManifold.position.set(4.9, 1.15, 0);
+      tanker.add(bowManifold);
+
+      hullGroup.add(tanker);
+
+      // Mangote flutuante: sai do carretel da popa, repousa sobre o mar
+      // e sobe ao manifold de proa do aliviador.
+      addRiserTube(
+        hullGroup,
+        [
+          new THREE.Vector3(-9.1, 1.65, 1.1),
+          new THREE.Vector3(-10.8, 0.35, 2.5),
+          new THREE.Vector3(-11.6, -0.12, 5.6),
+          new THREE.Vector3(-12.1, 0.85, 7.4),
+        ],
+        0.13,
+        orangeMat
+      );
+    }
+
     // Angled Lattice Flare Boom (Bow Port)
     const flare = addFlareBoom(
       topsidesGroup,

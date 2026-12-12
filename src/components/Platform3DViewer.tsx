@@ -37,8 +37,10 @@ const CAMERA_PRESETS: CameraPreset[] = [
   {
     id: 'geral',
     label: 'Vista Geral',
-    position: [22, 12, 22],
-    target: [0, 0, 0],
+    // Levemente mais aberta e deslocada para a popa, para o navio
+    // aliviador em tandem entrar inteiro no quadro.
+    position: [25, 13.5, 25],
+    target: [-2.5, -0.5, 1.5],
   },
   {
     id: 'topsides',
@@ -301,7 +303,7 @@ export const Platform3DViewer: React.FC<Platform3DViewerProps> = ({
     pmrem.dispose();
 
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 220);
-    camera.position.set(22, 12, 22);
+    camera.position.set(27, 15, 27); // = preset Vista Geral
     cameraRef.current = camera;
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -310,7 +312,7 @@ export const Platform3DViewer: React.FC<Platform3DViewerProps> = ({
     controls.maxDistance = 68;
     controls.minDistance = 7;
     controls.maxPolarAngle = Math.PI * 0.92;
-    controls.target.set(0, 0, 0);
+    controls.target.set(-2, 0, 2); // = preset Vista Geral
     controls.update();
     controlsRef.current = controls;
 
