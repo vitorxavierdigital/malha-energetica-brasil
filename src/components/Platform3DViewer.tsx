@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { buildPlatformRig, PlatformSceneRig } from '../three/platformBuilder';
 import { InfrastructureNode, Platform3DArchetype } from '../types/network';
+import { PlatformCanvasFallback } from './PlatformCanvasFallback';
 
 interface Platform3DViewerProps {
   offshoreNodes: InfrastructureNode[];
@@ -66,23 +67,80 @@ const ARCHETYPE_LABEL: Record<Platform3DArchetype, string> = {
   subsea_duto_direto: 'Polo Ultraprofundo (FPSO + Coleta Subsea & Duto Direto à Costa)',
 };
 
-function detectSoftwareWebGL(): { supported: boolean; isSoftwareGl: boolean } {
+/**
+ * Renderização adaptativa em níveis (orientação Taref AIMAN, 12/12/2026),
+ * na mesma interface e com os mesmos dados:
+ *  nível 1 — WebGL2 (3D completo);
+ *  nível 2 — Canvas 2D com projeção tridimensional interativa;
+ *  nível 3 — SVG técnico (dentro do PlatformCanvasFallback).
+ * A decisão é por capacidade real (criação efetiva do contexto), nunca
+ * pelo nome do navegador. `?render=canvas2d` força o nível 2 para teste e
+ * suporte; `?render=webgl2` força a tentativa do nível 1.
+ */
+type RenderTier = 'webgl2' | 'canvas2d';
+
+interface WebGLProbe {
+  supported: boolean;
+  isSoftwareGl: boolean;
+  rendererName: string;
+  error: string | null;
+}
+
+// A sondagem roda uma única vez por sessão (não a cada troca de polo):
+// criar contextos de teste repetidamente só consome recursos da GPU.
+let probeCache: WebGLProbe | null = null;
+
+function probeWebGL2(force = false): WebGLProbe {
+  if (probeCache && !force) return probeCache;
+  let creationError: string | null = null;
   try {
     const testCanvas = document.createElement('canvas');
-    const gl = testCanvas.getContext('webgl2');
+    testCanvas.addEventListener('webglcontextcreationerror', (ev) => {
+      creationError =
+        (ev as WebGLContextEvent).statusMessage || 'erro de criação do contexto';
+    });
+    const gl = testCanvas.getContext('webgl2', {
+      failIfMajorPerformanceCaveat: false,
+    }) as WebGL2RenderingContext | null;
     if (!gl) {
-      return { supported: false, isSoftwareGl: false };
+      probeCache = {
+        supported: false,
+        isSoftwareGl: false,
+        rendererName: '',
+        error: creationError,
+      };
+      return probeCache;
     }
     const dbg = gl.getExtension('WEBGL_debug_renderer_info');
-    const renderer = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : '';
+    const rendererName = dbg
+      ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL))
+      : '';
     const isSoftwareGl = /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(
-      renderer
+      rendererName
     );
     gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return { supported: true, isSoftwareGl };
-  } catch {
-    return { supported: false, isSoftwareGl: false };
+    probeCache = { supported: true, isSoftwareGl, rendererName, error: null };
+    return probeCache;
+  } catch (err) {
+    probeCache = {
+      supported: false,
+      isSoftwareGl: false,
+      rendererName: '',
+      error: err instanceof Error ? err.message : creationError,
+    };
+    return probeCache;
   }
+}
+
+function forcedTierFromUrl(): RenderTier | null {
+  try {
+    const param = new URLSearchParams(window.location.search).get('render');
+    if (param === 'canvas2d' || param === 'compat') return 'canvas2d';
+    if (param === 'webgl2') return 'webgl2';
+  } catch {
+    /* sem window (SSR/teste): segue a detecção automática */
+  }
+  return null;
 }
 
 export const Platform3DViewer: React.FC<Platform3DViewerProps> = ({
@@ -98,12 +156,28 @@ export const Platform3DViewer: React.FC<Platform3DViewerProps> = ({
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const cameraGoalPos = useRef<THREE.Vector3 | null>(null);
   const cameraGoalTarget = useRef<THREE.Vector3 | null>(null);
+  // Cena/renderizador vivem uma vez por montagem; trocar de polo troca só
+  // o rig (antes, cada troca criava um novo contexto WebGL).
+  const sceneRef = useRef<THREE.Scene | null>(null);
+  const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
+  const isSoftwareGlRef = useRef<boolean>(false);
 
   const [explodedRatio, setExplodedRatio] = useState<number>(0);
   const [showOcean, setShowOcean] = useState<boolean>(true);
   const [activePreset, setActivePreset] = useState<CameraPresetId>('geral');
+  const [presetNonce, setPresetNonce] = useState<number>(0);
   const [dockCollapsed, setDockCollapsed] = useState<boolean>(false);
-  const [webglUnavailable, setWebglUnavailable] = useState<boolean>(false);
+  const [tier, setTier] = useState<RenderTier>(() =>
+    forcedTierFromUrl() === 'canvas2d' ? 'canvas2d' : 'webgl2'
+  );
+  const [tierReason, setTierReason] = useState<string | null>(() =>
+    forcedTierFromUrl() === 'canvas2d'
+      ? 'Ativado pelo parâmetro ?render=canvas2d (teste/suporte).'
+      : null
+  );
+  const [retryNonce, setRetryNonce] = useState<number>(0);
+  const [contextLost, setContextLost] = useState<boolean>(false);
+  const [badgeDismissed, setBadgeDismissed] = useState<boolean>(false);
 
   const explodedRef = useRef<number>(0);
   const showOceanRef = useRef<boolean>(true);
@@ -125,6 +199,7 @@ export const Platform3DViewer: React.FC<Platform3DViewerProps> = ({
   // Apply camera preset transition smoothly
   const applyPreset = (presetId: CameraPresetId) => {
     setActivePreset(presetId);
+    setPresetNonce((n) => n + 1);
     const preset = CAMERA_PRESETS.find((p) => p.id === presetId);
     if (!preset) return;
     cameraGoalPos.current = new THREE.Vector3(...preset.position);
@@ -136,27 +211,67 @@ export const Platform3DViewer: React.FC<Platform3DViewerProps> = ({
     setShowOcean(presetId !== 'subsea');
   };
 
+  // Nível 1 (WebGL2): renderizador e cena criados uma vez por montagem.
+  // Se a criação do contexto falhar (ex.: Firefox com aceleração gráfica
+  // bloqueada por driver/política), cai para o nível 2 na mesma interface —
+  // nunca para um cartão de texto.
   useEffect(() => {
+    if (tier !== 'webgl2') return;
     const container = mountRef.current;
-    if (!container || !currentNode) return;
+    if (!container) return;
 
-    const { supported, isSoftwareGl } = detectSoftwareWebGL();
+    const probe = probeWebGL2(retryNonce > 0);
+    const { supported, isSoftwareGl } = probe;
+    isSoftwareGlRef.current = isSoftwareGl;
+    // Diagnóstico (seção 4 da orientação): o que foi detectado e escolhido.
+    console.info('[Malha 3D] detecção gráfica', {
+      webgl2: supported,
+      renderer: probe.rendererName || '(não informado)',
+      softwareGl: isSoftwareGl,
+      erroCriacao: probe.error,
+      container: `${container.clientWidth}x${container.clientHeight}`,
+      nivel: supported ? '1 · WebGL2' : '2 · Canvas 2D projetado',
+    });
     if (!supported) {
-      setWebglUnavailable(true);
+      setTierReason(
+        probe.error
+          ? `WebGL2 indisponível neste navegador (${probe.error}).`
+          : 'WebGL2 indisponível neste navegador (aceleração gráfica bloqueada ou desativada).'
+      );
+      setTier('canvas2d');
       return;
     }
 
     let disposed = false;
     let frameId = 0;
     let timerId = 0;
+    let restoreTimerId = 0;
 
     const width = Math.max(container.clientWidth, 300);
     const height = Math.max(container.clientHeight, 300);
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: !isSoftwareGl,
-      powerPreference: 'high-performance',
-    });
+    // Tenta primeiro o caminho completo; se o navegador recusar os
+    // atributos (ex.: powerPreference), tenta de novo com atributos
+    // conservadores antes de desistir do nível 1.
+    let renderer: THREE.WebGLRenderer | null = null;
+    const attempts: THREE.WebGLRendererParameters[] = [
+      { antialias: !isSoftwareGl, powerPreference: 'high-performance' },
+      { antialias: false, powerPreference: 'default', failIfMajorPerformanceCaveat: false },
+    ];
+    for (const params of attempts) {
+      try {
+        renderer = new THREE.WebGLRenderer(params);
+        break;
+      } catch (err) {
+        console.warn('[Malha 3D] falha ao criar renderizador WebGL2', params, err);
+      }
+    }
+    if (!renderer) {
+      setTierReason('O navegador recusou a criação do renderizador WebGL2.');
+      setTier('canvas2d');
+      return;
+    }
+    rendererRef.current = renderer;
     renderer.setPixelRatio(
       isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2)
     );
@@ -172,6 +287,7 @@ export const Platform3DViewer: React.FC<Platform3DViewerProps> = ({
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
+    sceneRef.current = scene;
     // Fundo um tom acima do azul profundo anterior, para a superfície do
     // mar (mais clara e emissiva) se separar do céu/horizonte.
     scene.background = new THREE.Color(0x0d2138);
@@ -233,29 +349,6 @@ export const Platform3DViewer: React.FC<Platform3DViewerProps> = ({
     subseaFill.position.set(10, -2, 16);
     scene.add(subseaFill);
 
-    // Build platform rig
-    const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
-    const rig = buildPlatformRig(currentNode, {
-      isSoftwareGl,
-      maxAnisotropy,
-    });
-    scene.add(rig.root);
-    rigRef.current = rig;
-
-    const handleContextLost = (ev: Event) => {
-      ev.preventDefault();
-      cancelAnimationFrame(frameId);
-      clearTimeout(timerId);
-    };
-    const handleContextRestored = () => {
-      setWebglUnavailable(false);
-    };
-    renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
-    renderer.domElement.addEventListener(
-      'webglcontextrestored',
-      handleContextRestored
-    );
-
     const resizeObserver = new ResizeObserver((entries) => {
       for (const entry of entries) {
         const w = Math.max(entry.contentRect.width, 200);
@@ -301,43 +394,46 @@ export const Platform3DViewer: React.FC<Platform3DViewerProps> = ({
       if (disposed) return;
       const dt = Math.min(clock.getDelta(), 0.1);
       const elapsed = clock.elapsedTime;
+      const rig = rigRef.current;
 
-      // Exploded-view layer damping
-      const targetTopY = explodedRef.current * 4.2;
-      const targetSubY = -explodedRef.current * 3.8;
-      rig.topsidesGroup.position.y = THREE.MathUtils.damp(
-        rig.topsidesGroup.position.y,
-        targetTopY,
-        6,
-        dt
-      );
-      rig.subseaGroup.position.y = THREE.MathUtils.damp(
-        rig.subseaGroup.position.y,
-        targetSubY,
-        6,
-        dt
-      );
+      if (rig) {
+        // Exploded-view layer damping
+        const targetTopY = explodedRef.current * 4.2;
+        const targetSubY = -explodedRef.current * 3.8;
+        rig.topsidesGroup.position.y = THREE.MathUtils.damp(
+          rig.topsidesGroup.position.y,
+          targetTopY,
+          6,
+          dt
+        );
+        rig.subseaGroup.position.y = THREE.MathUtils.damp(
+          rig.subseaGroup.position.y,
+          targetSubY,
+          6,
+          dt
+        );
 
-      // Ocean toggle & gentle surface wave motion
-      rig.oceanMesh.visible = showOceanRef.current;
-      if (rig.oceanMesh.visible && !isSoftwareGl) {
-        const pos = rig.oceanMesh.geometry.attributes.position;
-        for (let i = 0; i < pos.count; i++) {
-          const x = pos.getX(i);
-          const z = pos.getZ(i);
-          pos.setY(
-            i,
-            Math.sin(x * 0.35 + elapsed * 1.4) * 0.12 +
-              Math.cos(z * 0.32 + elapsed * 1.1) * 0.1
-          );
+        // Ocean toggle & gentle surface wave motion
+        rig.oceanMesh.visible = showOceanRef.current;
+        if (rig.oceanMesh.visible && !isSoftwareGl) {
+          const pos = rig.oceanMesh.geometry.attributes.position;
+          for (let i = 0; i < pos.count; i++) {
+            const x = pos.getX(i);
+            const z = pos.getZ(i);
+            pos.setY(
+              i,
+              Math.sin(x * 0.35 + elapsed * 1.4) * 0.12 +
+                Math.cos(z * 0.32 + elapsed * 1.1) * 0.1
+            );
+          }
+          pos.needsUpdate = true;
         }
-        pos.needsUpdate = true;
-      }
 
-      // Flare flame subtle pulse
-      if (rig.flareFlame) {
-        const s = 0.92 + Math.sin(elapsed * 9.5) * 0.14;
-        rig.flareFlame.scale.set(1, s, 1);
+        // Flare flame subtle pulse
+        if (rig.flareFlame) {
+          const s = 0.92 + Math.sin(elapsed * 9.5) * 0.14;
+          rig.flareFlame.scale.set(1, s, 1);
+        }
       }
 
       // Smooth camera preset damping
@@ -390,12 +486,42 @@ export const Platform3DViewer: React.FC<Platform3DViewerProps> = ({
       afterDraw(animate);
     };
 
+    // Perda de contexto: aguarda a restauração do navegador e retoma o
+    // loop (antes, o loop morria e nunca voltava). Se não restaurar em
+    // 3 s, cai para o nível 2 mantendo a interface.
+    const handleContextLost = (ev: Event) => {
+      ev.preventDefault();
+      console.warn('[Malha 3D] contexto WebGL2 perdido; aguardando restauração');
+      cancelAnimationFrame(frameId);
+      clearTimeout(timerId);
+      setContextLost(true);
+      restoreTimerId = window.setTimeout(() => {
+        if (disposed) return;
+        setContextLost(false);
+        setTierReason('O contexto WebGL2 foi perdido e não foi restaurado pelo navegador.');
+        setTier('canvas2d');
+      }, 3000);
+    };
+    const handleContextRestored = () => {
+      console.info('[Malha 3D] contexto WebGL2 restaurado');
+      clearTimeout(restoreTimerId);
+      setContextLost(false);
+      clock.getDelta();
+      animate();
+    };
+    renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
+    renderer.domElement.addEventListener(
+      'webglcontextrestored',
+      handleContextRestored
+    );
+
     animate();
 
     return () => {
       disposed = true;
       cancelAnimationFrame(frameId);
       clearTimeout(timerId);
+      clearTimeout(restoreTimerId);
       resizeObserver.disconnect();
       controls.removeEventListener('start', onControlStart);
       controls.dispose();
@@ -407,14 +533,41 @@ export const Platform3DViewer: React.FC<Platform3DViewerProps> = ({
         'webglcontextrestored',
         handleContextRestored
       );
-      rig.dispose();
       envTarget.dispose();
       renderer.dispose();
+      // dispose() não libera o contexto GL; sem forceContextLoss ele fica
+      // vivo até o GC e consome o limite de contextos do navegador.
+      if (!renderer.getContext().isContextLost()) {
+        renderer.forceContextLoss();
+      }
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
       }
+      sceneRef.current = null;
+      rendererRef.current = null;
+      controlsRef.current = null;
+      cameraRef.current = null;
     };
-  }, [currentNode]);
+  }, [tier, retryNonce]);
+
+  // Troca de polo: substitui só o rig na cena existente (nível 1).
+  useEffect(() => {
+    if (tier !== 'webgl2' || !currentNode) return;
+    const scene = sceneRef.current;
+    const renderer = rendererRef.current;
+    if (!scene || !renderer) return;
+    const rig = buildPlatformRig(currentNode, {
+      isSoftwareGl: isSoftwareGlRef.current,
+      maxAnisotropy: renderer.capabilities.getMaxAnisotropy(),
+    });
+    scene.add(rig.root);
+    rigRef.current = rig;
+    return () => {
+      scene.remove(rig.root);
+      rig.dispose();
+      if (rigRef.current === rig) rigRef.current = null;
+    };
+  }, [tier, retryNonce, currentNode]);
 
   if (!currentNode) return null;
 
@@ -422,34 +575,76 @@ export const Platform3DViewer: React.FC<Platform3DViewerProps> = ({
 
   return (
     <div className="relative w-full h-full bg-[#0b1726] overflow-hidden select-none">
-      {/* Dedicated WebGL Mount Container (No sibling UI children inside) */}
-      <div ref={mountRef} className="w-full h-full" />
+      {/* Nível 1: contêiner do WebGL2 (sem filhos de UI dentro) */}
+      {tier === 'webgl2' && <div ref={mountRef} className="w-full h-full" />}
 
-      {/* Fallback 2D Engineering Schematic if WebGL2 is unavailable */}
-      {webglUnavailable && (
-        <div className="absolute inset-0 z-20 flex items-center justify-center bg-[#0b1726] p-8 text-slate-100">
-          <div className="max-w-lg border border-slate-700 bg-slate-900 rounded-xl p-6 space-y-3">
-            <h2 className="text-base font-semibold">
-              Visualização Esquemática 2D ({currentNode.shortName})
-            </h2>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              O contexto WebGL2 não está disponível neste navegador. Arquitetura
-              registrada: {spec ? ARCHETYPE_LABEL[spec.archetype] : 'FPSO'} ·{' '}
-              {spec?.offloadingMethod}.
-            </p>
+      {/* Nível 2/3: projeção 3D interativa em Canvas (SVG se nem Canvas) */}
+      {tier === 'canvas2d' && !badgeDismissed && (
+        <PlatformCanvasFallback
+          node={currentNode}
+          explodedRatio={explodedRatio}
+          showOcean={showOcean}
+          presetId={activePreset}
+          presetNonce={presetNonce}
+        />
+      )}
+
+      {/* Avisos no canto superior direito */}
+      <div className="absolute top-56 right-3 sm:top-3 z-10 flex flex-col items-end gap-2 max-w-[240px] sm:max-w-xs">
+        {filterNotice && (
+          <div
+            role="status"
+            className="bg-amber-950/95 border border-amber-500/70 rounded-xl px-3.5 py-2.5 text-[11px] leading-relaxed text-amber-100 shadow-lg"
+          >
+            {filterNotice}
           </div>
-        </div>
-      )}
-
-      {/* Aviso de polo fora do recorte do filtro */}
-      {filterNotice && (
-        <div
-          role="status"
-          className="absolute top-3 right-3 z-10 max-w-xs bg-amber-950/95 border border-amber-500/70 rounded-xl px-3.5 py-2.5 text-[11px] leading-relaxed text-amber-100 shadow-lg"
-        >
-          {filterNotice}
-        </div>
-      )}
+        )}
+        {contextLost && tier === 'webgl2' && (
+          <div
+            role="status"
+            className="bg-slate-900/95 border border-sky-500/60 rounded-xl px-3.5 py-2.5 text-[11px] leading-relaxed text-sky-100 shadow-lg"
+          >
+            Contexto gráfico perdido — tentando recuperar a visualização 3D…
+          </div>
+        )}
+        {tier === 'canvas2d' && !badgeDismissed && (
+          <div className="bg-slate-900/95 border border-teal-500/50 rounded-xl px-3.5 py-2.5 text-[11px] leading-relaxed text-slate-200 shadow-lg">
+            <div className="flex items-start justify-between gap-2">
+              <p className="font-medium text-teal-200">
+                Modo compatível · projeção 3D interativa
+              </p>
+              <button
+                type="button"
+                aria-label="Ocultar aviso do modo compatível"
+                onClick={() => setBadgeDismissed(true)}
+                className="text-slate-400 hover:text-white leading-none px-1"
+              >
+                ×
+              </button>
+            </div>
+            <p className="text-slate-300 mt-0.5 hidden sm:block">
+              {tierReason ??
+                'WebGL2 indisponível neste navegador.'}{' '}
+              Arraste para orbitar; os controles abaixo continuam valendo.
+            </p>
+            <p className="text-slate-300 mt-0.5 sm:hidden">
+              Arraste para orbitar; os controles abaixo continuam valendo.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                probeCache = null;
+                setTierReason(null);
+                setRetryNonce((n) => n + 1);
+                setTier('webgl2');
+              }}
+              className="mt-2 px-2.5 py-1 text-[11px] font-medium rounded-md border border-teal-500/60 bg-teal-900/60 text-teal-100 hover:bg-teal-800/70 transition-colors"
+            >
+              Tentar WebGL2 novamente
+            </button>
+          </div>
+        )}
+      </div>
 
       {/* Minimal Top-Left Engineering Spec Header */}
       <div className="absolute top-3 left-3 z-10 max-w-sm bg-[#0f172a]/92 border border-slate-700/80 rounded-xl px-4 py-3 text-slate-100 shadow-lg">

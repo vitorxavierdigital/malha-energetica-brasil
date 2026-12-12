@@ -285,6 +285,10 @@ export default function App() {
     }
     const ativo = selectedNodeId ?? selectedPipelineId;
     if (ativo) params.set('ativo', ativo);
+    // Preserva o parâmetro de diagnóstico gráfico (?render=canvas2d|webgl2)
+    // usado pela aba Plataformas 3D para teste/suporte de compatibilidade.
+    const renderParam = new URLSearchParams(window.location.search).get('render');
+    if (renderParam) params.set('render', renderParam);
 
     const query = params.toString();
     const nextUrl =
