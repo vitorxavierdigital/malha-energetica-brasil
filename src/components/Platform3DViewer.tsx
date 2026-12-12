@@ -129,9 +129,11 @@ export const Platform3DViewer: React.FC<Platform3DViewerProps> = ({
     if (!preset) return;
     cameraGoalPos.current = new THREE.Vector3(...preset.position);
     cameraGoalTarget.current = new THREE.Vector3(...preset.target);
-    if (presetId === 'subsea') {
-      setShowOcean(false);
-    }
+    // Só a vista Subsea esconde o mar (para ver risers/manifold sem o plano
+    // da água na frente). Ao sair dela para qualquer outra vista, o mar
+    // volta — sem isso ele ficava desligado até o "Resetar Câmera".
+    // O botão manual Mar Visível/Subsea Livre continua valendo depois.
+    setShowOcean(presetId !== 'subsea');
   };
 
   useEffect(() => {
