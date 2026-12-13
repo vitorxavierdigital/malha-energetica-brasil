@@ -6,7 +6,7 @@
     <title>Malha Energética Brasil — Dutos e Infraestrutura</title>
     <meta
       name="description"
-      content="Mapa interativo da malha nacional de gasodutos e oleodutos do Brasil, integrando refinarias, pontos de entrega, termelétricas, estações de compressão e terminais de exportação."
+      content="Mapa interativo da malha energética do Brasil: 50 dutos (16.682 km) e 155 instalações — gasodutos como GASBOL, GASENE e Rotas do Pré-Sal, oleodutos, refinarias, terminais de GNL, UPGNs e termelétricas, com fontes públicas (ANP, EPE, ONS)."
     />
     <meta property="og:title" content="Malha Energética Brasil — Dutos e Infraestrutura" />
     <meta
@@ -20,6 +20,11 @@
       content="https://malha-energetica-brasil.pages.dev/og-cover.png"
     />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Malha Energética Brasil — Dutos e Infraestrutura" />
+    <meta name="twitter:description" content="50 dutos, 16.682 km e 155 instalações: gasodutos, oleodutos, refinarias, terminais, UPGNs e termelétricas em leitura integrada, com fontes públicas." />
+    <meta property="og:locale" content="pt_BR" />
+    <meta name="author" content="Vitor Pereira Xavier" />
+    <meta name="robots" content="index, follow" />
     <meta
       name="twitter:image"
       content="https://malha-energetica-brasil.pages.dev/og-cover.png"
@@ -27,15 +32,86 @@
     <link rel="canonical" href="https://malha-energetica-brasil.pages.dev/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "name": "Malha Energética Brasil — Dutos e Infraestrutura",
+          "url": "https://malha-energetica-brasil.pages.dev/",
+          "inLanguage": "pt-BR",
+          "description": "Mapa interativo da malha nacional de gasodutos e oleodutos do Brasil, com 50 dutos, 16.682 km e 155 instalações conectadas.",
+          "author": { "@type": "Person", "name": "Vitor Pereira Xavier", "sameAs": ["https://orcid.org/0009-0005-5810-1845"] }
+        },
+        {
+          "@type": "Dataset",
+          "name": "Malha Energética Brasil — cadastro integrado de dutos e instalações",
+          "description": "Leitura integrada, a partir de fontes públicas (ANP, EPE, ONS, TAG, NTS, TBG), de 50 dutos e 155 instalações: refinarias, terminais, processamento de gás, termelétricas e polos offshore.",
+          "url": "https://malha-energetica-brasil.pages.dev/",
+          "inLanguage": "pt-BR",
+          "creator": { "@type": "Person", "name": "Vitor Pereira Xavier" },
+          "isAccessibleForFree": true
+        }
+      ]
+    }
+    </script>
   </head>
   <body class="bg-slate-50 text-slate-900 antialiased selection:bg-sky-100 selection:text-sky-900">
     <div id="root">
-      <main style="max-width: 960px; margin: 0 auto; padding: 48px 24px; font-family: system-ui, sans-serif;">
+      <main style="max-width: 960px; margin: 0 auto; padding: 48px 24px; font-family: system-ui, sans-serif; line-height: 1.6;">
         <h1>Malha Energética Brasil — Dutos e Infraestrutura</h1>
         <p>
-          Mapa interativo da malha nacional de gasodutos e oleodutos do
-          Brasil, com as instalações conectadas a cada duto.
+          Mapa interativo da malha nacional de gasodutos e oleodutos do Brasil, com as
+          instalações conectadas a cada duto: <strong>50 dutos, 16.682 km e 155 instalações</strong> —
+          refinarias, terminais, unidades de processamento de gás, termelétricas e polos offshore.
+          O Brasil não carece de dados de energia; carece de leitura integrada. ANP, EPE, ONS e as
+          transportadoras publicam cada uma a sua fatia — aqui elas aparecem juntas, em plano geral.
         </p>
+        <p>
+          Fontes públicas: ANP, EPE, ONS, TAG, NTS e TBG. Projeto independente de
+          Vitor Pereira Xavier; não representa nenhuma empresa. Posições e traçados são
+          esquemáticos, para leitura integrada — não substituem levantamento local nem dado operacional.
+        </p>
+        <section>
+          <h2><a href="/?corredor=offshore-bacias">Polos Offshore, Pré-Sal e Águas Ultraprofundas</a></h2>
+          <p>Plataformas FPSO, jaquetas fixas, semissubmersíveis e dutos submarinos diretos a terra nas bacias de Santos, Campos, Espírito Santo, Camamu e Sergipe-Alagoas. O cadastro completo das 79 unidades offshore está no Atlântico Offshore.</p>
+        </section>
+        <section>
+          <h2><a href="/?corredor=gasbol">Corredor GASBOL e Centro-Sul</a></h2>
+          <p>Eixo Bolívia–Mato Grosso do Sul–São Paulo–Região Sul, com ramais laterais para Cuiabá e refinarias sulistas. O GASBOL é a principal via de importação de gás natural boliviano do país.</p>
+        </section>
+        <section>
+          <h2><a href="/?corredor=sudeste-nts">Malha Integrada Sudeste e Pré-Sal</a></h2>
+          <p>Rotas offshore do Pré-Sal (Rota 1, Rota 2 e Rota 3) interligadas às UPGNs, às refinarias de RJ, SP e MG e às grandes termelétricas do Sudeste, na malha operada pela NTS.</p>
+        </section>
+        <section>
+          <h2><a href="/?corredor=nordeste-tag">Corredor GASENE e Litoral Nordeste</a></h2>
+          <p>Interligação Sudeste–Nordeste (Cabiúnas–Catu) estendida até Pecém, conectando termelétricas, polos industriais e terminais portuários, na malha operada pela TAG.</p>
+        </section>
+        <section>
+          <h2><a href="/?corredor=norte-amazonico">Sistema Amazônico (Urucu–Manaus)</a></h2>
+          <p>Escoamento de gás natural e óleo leve da Bacia do Solimões até o polo termelétrico e de refino em Manaus pelo gasoduto Urucu–Coari–Manaus.</p>
+        </section>
+        <section>
+          <h2><a href="/?corredor=oleo-exportacao">Malha de Oleodutos e Exportação</a></h2>
+          <p>Troncos de petróleo bruto e derivados ligando refinarias do interior aos terminais marítimos de exportação, como OSBRA, ORBEL, OSVAT e OSPAR.</p>
+        </section>
+        <section>
+          <h2><a href="/?corredor=internacional-cone-sul">Origens e Destinos Internacionais</a></h2>
+          <p>Interligações terrestres com Bolívia e Argentina, terminais de regaseificação de GNL — Açu, Baía de Guanabara, Barra dos Coqueiros, entre outros — e rotas atlânticas de exportação de petróleo.</p>
+        </section>
+        <section>
+          <h2><a href="/?corredor=parque-termeletrico">Parque Termelétrico Nacional</a></h2>
+          <p>Usinas termelétricas conectadas e não conectadas à malha dutoviária: gás natural, GNL, carvão mineral e óleo combustível.</p>
+        </section>
+        <section>
+          <h2>Projeto irmão: Atlântico Offshore</h2>
+          <p>
+            As 79 unidades offshore do cadastro da ANP, com gêmeo digital 3D, estão em
+            <a href="https://atlantico-offshore.pages.dev/">atlantico-offshore.pages.dev</a>.
+          </p>
+        </section>
       </main>
     </div>
     <script type="module" src="/src/main.tsx"></script>
