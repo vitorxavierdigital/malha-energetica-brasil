@@ -43,7 +43,7 @@ export const AssetTableView: React.FC<AssetTableViewProps> = ({
             </h1>
             <p className="text-sm text-slate-600 mt-0.5">
               Inventário filtrado de dutos tronco e unidades integradas à rede
-              brasileira.
+              brasileira. Clique em qualquer linha para ver o ativo no mapa.
             </p>
           </div>
           <div className="inline-flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg self-start">
@@ -102,7 +102,7 @@ export const AssetTableView: React.FC<AssetTableViewProps> = ({
                       <th className="py-2.5 px-4">Operadora</th>
                       <th className="py-2.5 px-4 text-right">Capacidade</th>
                       <th className="py-2.5 px-4 text-right">Conexões</th>
-                      <th className="py-2.5 px-4 text-right">Mapa</th>
+                      <th className="py-2.5 px-4 text-right sticky right-0 bg-slate-50 shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.25)]">Mapa</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-xs">
@@ -111,10 +111,12 @@ export const AssetTableView: React.FC<AssetTableViewProps> = ({
                       return (
                         <tr
                           key={node.id}
-                          className="hover:bg-slate-50 transition-colors"
+                          onClick={() => onLocateNode(node)}
+                          className="hover:bg-sky-50 cursor-pointer transition-colors"
+                          title={`Ver ${node.name} no mapa`}
                         >
                           <td className="py-2.5 px-4 font-medium text-slate-900">
-                            <div>{node.name}</div>
+                            <div className="text-sky-800 underline decoration-sky-300 underline-offset-2">{node.name}</div>
                             <div className="text-[11px] text-slate-500 font-normal">
                               {node.municipality}
                             </div>
@@ -175,12 +177,12 @@ export const AssetTableView: React.FC<AssetTableViewProps> = ({
                             {node.connectedPipelineIds.length}d /{' '}
                             {node.connectedNodeIds.length}n
                           </td>
-                          <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                          <td className="py-2.5 px-4 text-right whitespace-nowrap sticky right-0 bg-white shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.25)]">
                             <div className="inline-flex items-center gap-3">
                               {node.type === 'plataforma_offshore' && onOpen3D && (
                                 <button
                                   type="button"
-                                  onClick={() => onOpen3D(node)}
+                                  onClick={(e) => { e.stopPropagation(); onOpen3D(node); }}
                                   className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:text-teal-900"
                                 >
                                   <Box className="w-3.5 h-3.5" />
@@ -231,7 +233,7 @@ export const AssetTableView: React.FC<AssetTableViewProps> = ({
                     <th className="py-2.5 px-4 text-right">Extensão</th>
                     <th className="py-2.5 px-4 text-right">Diâmetro</th>
                     <th className="py-2.5 px-4 text-right">Capacidade</th>
-                    <th className="py-2.5 px-4 text-right">Mapa</th>
+                    <th className="py-2.5 px-4 text-right sticky right-0 bg-slate-50 shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.25)]">Mapa</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs">
@@ -240,10 +242,12 @@ export const AssetTableView: React.FC<AssetTableViewProps> = ({
                     return (
                       <tr
                         key={p.id}
-                        className="hover:bg-slate-50 transition-colors"
+                        onClick={() => onLocatePipeline(p)}
+                        className="hover:bg-sky-50 cursor-pointer transition-colors"
+                        title={`Traçar ${p.name} no mapa`}
                       >
                         <td className="py-2.5 px-4 font-medium text-slate-900">
-                          <div>{p.name}</div>
+                          <div className="text-sky-800 underline decoration-sky-300 underline-offset-2">{p.name}</div>
                           <div className="text-[11px] font-mono text-slate-500">
                             {p.code}
                           </div>
@@ -275,7 +279,7 @@ export const AssetTableView: React.FC<AssetTableViewProps> = ({
                         <td className="py-2.5 px-4 text-right font-mono text-slate-800 whitespace-nowrap">
                           {p.capacityLabel}
                         </td>
-                        <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                        <td className="py-2.5 px-4 text-right whitespace-nowrap sticky right-0 bg-white shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.25)]">
                           <button
                             type="button"
                             onClick={() => onLocatePipeline(p)}
