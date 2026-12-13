@@ -18,6 +18,9 @@ export type PipelineClass =
 
 export type ClassificationStatus = 'confirmada' | 'parcial' | 'nao_confirmada';
 
+/** Filtro da interface por classe do duto; 'Todas' não recorta. */
+export type PipelineClassFilter = 'Todas' | PipelineClass;
+
 export type FacilityType =
   | 'refinaria'
   | 'ponto_entrega'

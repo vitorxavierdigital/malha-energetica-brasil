@@ -156,7 +156,7 @@ export const AssetInspector: React.FC<AssetInspectorProps> = ({
               )}
             </div>
             <div className="col-span-2">
-              <dt className="text-slate-500">Coordenadas</dt>
+              <dt className="text-slate-500">Coordenadas aproximadas</dt>
               <dd className="mt-0.5 font-mono text-slate-700 tabular-nums">
                 {selectedNode.position.lat.toFixed(3)},{' '}
                 {selectedNode.position.lng.toFixed(3)}

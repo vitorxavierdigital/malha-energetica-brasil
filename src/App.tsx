@@ -45,6 +45,8 @@ import {
   FacilityType,
   InfrastructureNode,
   OperatorFilter,
+  PipelineClass,
+  PipelineClassFilter,
   PipelineKind,
   PipelineSegment,
   ThermalFuelFilter,
@@ -72,7 +74,7 @@ const DEFAULT_PIPELINE_KINDS: Record<PipelineKind, boolean> = {
 // Links compartilháveis: o estado selecionado é refletido nos parâmetros da
 // URL (ex.: ?regiao=Nordeste&ativo=ute-termoacu), para compartilhar um
 // recorte específico já aberto. Parâmetros: aba, regiao, corredor,
-// operador, combustivel e ativo. Valores inválidos são ignorados e o
+// operador, combustivel, classe e ativo. Valores inválidos são ignorados e o
 // estado padrão mantém a URL limpa, sem parâmetros.
 // ---------------------------------------------------------------------------
 
@@ -92,6 +94,14 @@ const VALID_OPERATOR_FILTERS: OperatorFilter[] = [
   'Internacional',
 ];
 
+const VALID_PIPELINE_CLASSES: PipelineClass[] = [
+  'transporte',
+  'escoamento',
+  'transferencia',
+  'misto',
+  'ilustrativa',
+];
+
 // Slugs estáveis para o parâmetro "combustivel" (os rótulos têm acentos,
 // espaços e barras).
 const THERMAL_FUEL_SLUGS: Record<ThermalFuelType, string> = {
@@ -106,6 +116,7 @@ interface InitialUrlState {
   corridor: CorridorId;
   operator: OperatorFilter;
   thermalFuel: ThermalFuelFilter;
+  pipelineClass: PipelineClassFilter;
   nodeId: string | null;
   pipelineId: string | null;
   node3dId: string;
@@ -119,6 +130,7 @@ function parseInitialUrlState(): InitialUrlState {
     corridor: 'all',
     operator: 'Todos',
     thermalFuel: 'Todos',
+    pipelineClass: 'Todas',
     nodeId: null,
     pipelineId: null,
     node3dId: 'off-buzios',
@@ -160,6 +172,12 @@ function parseInitialUrlState(): InitialUrlState {
   const thermalFuel: ThermalFuelFilter = thermalFuelEntry
     ? thermalFuelEntry[0]
     : 'Todos';
+
+  const classe = params.get('classe');
+  const pipelineClass: PipelineClassFilter =
+    classe && VALID_PIPELINE_CLASSES.includes(classe as PipelineClass)
+      ? (classe as PipelineClass)
+      : 'Todas';
 
   const ativo = params.get('ativo');
   const node = ativo
@@ -219,6 +237,7 @@ function parseInitialUrlState(): InitialUrlState {
     corridor,
     operator,
     thermalFuel,
+    pipelineClass,
     nodeId: node?.id ?? null,
     pipelineId: pipeline?.id ?? null,
     node3dId:
@@ -254,6 +273,8 @@ export default function App() {
   );
   const [thermalFuelFilter, setThermalFuelFilter] =
     useState<ThermalFuelFilter>(initialUrlState.thermalFuel);
+  const [pipelineClassFilter, setPipelineClassFilter] =
+    useState<PipelineClassFilter>(initialUrlState.pipelineClass);
 
   // Selection & Topology isolation
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(
@@ -283,6 +304,9 @@ export default function App() {
     if (thermalFuelFilter !== 'Todos') {
       params.set('combustivel', THERMAL_FUEL_SLUGS[thermalFuelFilter]);
     }
+    if (pipelineClassFilter !== 'Todas') {
+      params.set('classe', pipelineClassFilter);
+    }
     const ativo = selectedNodeId ?? selectedPipelineId;
     if (ativo) params.set('ativo', ativo);
     // Preserva o parâmetro de diagnóstico gráfico (?render=canvas2d|webgl2)
@@ -308,6 +332,7 @@ export default function App() {
     selectedCorridor,
     operatorFilter,
     thermalFuelFilter,
+    pipelineClassFilter,
     selectedNodeId,
     selectedPipelineId,
   ]);
@@ -419,6 +444,12 @@ export default function App() {
     return PIPELINES.filter((p) => {
       if (!activePipelineKinds[p.kind]) return false;
       if (
+        pipelineClassFilter !== 'Todas' &&
+        p.pipelineClass !== pipelineClassFilter
+      ) {
+        return false;
+      }
+      if (
         selectedRegion !== 'Todas' &&
         !p.regions.includes(selectedRegion)
       ) {
@@ -451,6 +482,7 @@ export default function App() {
     });
   }, [
     activePipelineKinds,
+    pipelineClassFilter,
     selectedRegion,
     selectedCorridor,
     operatorFilter,
@@ -702,6 +734,7 @@ export default function App() {
     setSelectedCorridor('all');
     setOperatorFilter('Todos');
     setThermalFuelFilter('Todos');
+    setPipelineClassFilter('Todas');
     setActivePipelineKinds(DEFAULT_PIPELINE_KINDS);
     setActiveFacilityTypes(DEFAULT_FACILITY_TYPES);
     setSelectedNodeId(null);
@@ -855,6 +888,8 @@ export default function App() {
             operatorFilter={operatorFilter}
             onOperatorFilterChange={setOperatorFilter}
             thermalFuelFilter={thermalFuelFilter}
+            pipelineClassFilter={pipelineClassFilter}
+            onPipelineClassFilterChange={setPipelineClassFilter}
             onThermalFuelFilterChange={(fuel) => {
               setThermalFuelFilter(fuel);
               if (fuel !== 'Todos') {
@@ -926,6 +961,8 @@ export default function App() {
                   operatorFilter={operatorFilter}
                   onOperatorFilterChange={setOperatorFilter}
                   thermalFuelFilter={thermalFuelFilter}
+                  pipelineClassFilter={pipelineClassFilter}
+                  onPipelineClassFilterChange={setPipelineClassFilter}
                   onThermalFuelFilterChange={(fuel) => {
                     setThermalFuelFilter(fuel);
                     if (fuel !== 'Todos') {

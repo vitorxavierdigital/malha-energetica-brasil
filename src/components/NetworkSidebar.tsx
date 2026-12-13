@@ -11,6 +11,7 @@ import {
   CorridorId,
   FacilityType,
   OperatorFilter,
+  PipelineClassFilter,
   PipelineKind,
   ThermalFuelFilter,
 } from '../types/network';
@@ -31,6 +32,8 @@ interface NetworkSidebarProps {
   onOperatorFilterChange: (filter: OperatorFilter) => void;
   thermalFuelFilter: ThermalFuelFilter;
   onThermalFuelFilterChange: (filter: ThermalFuelFilter) => void;
+  pipelineClassFilter: PipelineClassFilter;
+  onPipelineClassFilterChange: (filter: PipelineClassFilter) => void;
   filteredPipelineCount: number;
   filteredPipelineKm: number;
   filteredNodeCount: number;
@@ -54,6 +57,8 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
   onOperatorFilterChange,
   thermalFuelFilter,
   onThermalFuelFilterChange,
+  pipelineClassFilter,
+  onPipelineClassFilterChange,
   filteredPipelineCount,
   filteredPipelineKm,
   filteredNodeCount,
@@ -67,6 +72,7 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
     selectedCorridor !== 'all' ||
     operatorFilter !== 'Todos' ||
     thermalFuelFilter !== 'Todos' ||
+    pipelineClassFilter !== 'Todas' ||
     !activePipelineKinds.gasoduto ||
     !activePipelineKinds.oleoduto ||
     Object.values(activeFacilityTypes).some((v) => !v);
@@ -263,10 +269,46 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
           </div>
         </div>
 
+        {/* Pipeline Class Filter (ANP/functional class, incl. illustrative links) */}
+        <div className="pt-4 border-t border-slate-100">
+          <div className="text-xs font-semibold text-slate-700 mb-2">
+            Classe do Duto
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            {(
+              [
+                { id: 'Todas', label: 'Todas as Classes' },
+                { id: 'transporte', label: 'Transporte' },
+                { id: 'escoamento', label: 'Escoamento' },
+                { id: 'transferencia', label: 'Transferência' },
+                { id: 'misto', label: 'Misto' },
+                { id: 'ilustrativa', label: 'Ilustrativa / Conceitual' },
+              ] as { id: PipelineClassFilter; label: string }[]
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => onPipelineClassFilterChange(opt.id)}
+                className={`px-2.5 py-1.5 text-xs font-medium rounded-md border text-left transition-colors whitespace-nowrap ${
+                  pipelineClassFilter === opt.id
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-[11px] leading-snug text-slate-500">
+            Classe regulatória/funcional do cadastro; a ficha de cada duto
+            indica se a classificação é confirmada, parcial ou não confirmada.
+          </p>
+        </div>
+
         {/* Pipeline Modal Filter */}
         <div className="pt-4 border-t border-slate-100">
           <div className="text-xs font-semibold text-slate-700 mb-2">
-            Dutos de Transporte
+            Tipo de Duto
           </div>
           <div className="space-y-1.5">
             {(['gasoduto', 'oleoduto'] as PipelineKind[]).map((kind) => {

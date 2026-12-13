@@ -69,8 +69,9 @@ export const MethodologicalNote: React.FC = () => {
               <p>
                 A Malha Energética Brasil é uma visualização educacional, em
                 plano geral, da malha de dutos e da infraestrutura energética
-                do Brasil e de suas conexões internacionais. Os traçados, as
-                capacidades e o modelo 3D são ilustrativos e não substituem
+                do Brasil e de suas conexões internacionais. As posições, os
+                traçados, as capacidades e o modelo 3D são ilustrativos, em
+                plano geral, e não substituem
                 dados operacionais, cadastros oficiais ou projetos de
                 engenharia.
               </p>
