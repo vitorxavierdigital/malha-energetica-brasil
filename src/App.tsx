@@ -7,7 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { SlidersHorizontal, X } from 'lucide-react';
+import { Home, SlidersHorizontal, X } from 'lucide-react';
 import { AssetInspector } from './components/AssetInspector';
 import { BrazilPipelineMap, CameraTarget } from './components/BrazilPipelineMap';
 import { MaterialsView } from './components/MaterialsView';
@@ -733,9 +733,21 @@ export default function App() {
           >
             <SlidersHorizontal className="w-4 h-4" />
           </button>
-          <span className="text-base lg:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap truncate font-display">
-            Malha Energética Brasil
-          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveView('mapa');
+              handleResetFilters();
+            }}
+            className="flex items-center gap-2 min-w-0 text-left rounded-md hover:text-sky-700 transition-colors"
+            aria-label="Início — voltar à visão geral do Brasil"
+            title="Início"
+          >
+            <Home className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span className="text-base lg:text-lg font-bold tracking-tight whitespace-nowrap truncate font-display">
+              Malha Energética Brasil
+            </span>
+          </button>
         </div>
 
         {/* Zone 2: Clean Text Navigation Links — só em telas largas; abaixo
