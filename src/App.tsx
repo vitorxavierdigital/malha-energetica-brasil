@@ -7,11 +7,12 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Home, SlidersHorizontal, X } from 'lucide-react';
+import { Download, Home, Link2, SlidersHorizontal, X } from 'lucide-react';
 import { AssetInspector } from './components/AssetInspector';
 import { BrazilPipelineMap, CameraTarget } from './components/BrazilPipelineMap';
 import { MaterialsView } from './components/MaterialsView';
 import { MethodologicalNote } from './components/MethodologicalNote';
+import { QuickQuestions, QuickPresetId } from './components/QuickQuestions';
 import {
   AssetTableView,
   CorridorsOverview,
@@ -747,6 +748,97 @@ export default function App() {
     triggerCamera(REGION_BOUNDS.Todas.center, REGION_BOUNDS.Todas.zoom);
   }, [triggerCamera]);
 
+  const [linkCopied, setLinkCopied] = useState(false);
+  const handleCopyLink = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 2000);
+    } catch {
+      setLinkCopied(false);
+    }
+  }, []);
+
+  const handleExportCsv = useCallback(() => {
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [
+      '# Malha Energética Brasil — Dutos e Infraestrutura',
+      '# Autor e curador: Vitor Pereira Xavier (ORCID 0009-0005-5810-1845)',
+      '# Endereço público: https://malha-energetica-brasil.pages.dev/',
+      `# Data de extração: ${new Date().toISOString().slice(0, 10)}`,
+      '# Fontes públicas: ANP, EPE, ONS, TAG, NTS, TBG. Posições e traçados esquemáticos, em plano geral.',
+      `# Recorte exportado: ${filteredPipelines.length} dutos; ${filteredNodes.length} instalações (filtros ativos na interface).`,
+      'tipo_registro;id;nome;categoria_ou_tipo;operadora;regioes_ou_regiao;ufs;extensao_km;capacidade;fonte',
+      ...filteredPipelines.map((pl) =>
+        ['duto', pl.id, pl.name, pl.pipelineClass ?? pl.kind, pl.operator, pl.regions.join(', '), pl.states.join('/'), pl.lengthKm, pl.capacityLabel, pl.sourceId].map(esc).join(';')
+      ),
+      ...filteredNodes.map((n) =>
+        ['instalacao', n.id, n.name, n.type, n.operator, n.region, n.state, '', n.capacityLabel, n.sourceId ?? ''].map(esc).join(';')
+      ),
+    ];
+    const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'malha-energetica-brasil-recorte.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  }, [filteredPipelines, filteredNodes]);
+
+  const handleQuickPreset = useCallback(
+    (preset: QuickPresetId) => {
+      setActiveView('mapa');
+      setSearchQuery('');
+      setSelectedNodeId(null);
+      setSelectedPipelineId(null);
+      setIsolateConnected(false);
+      setOperatorFilter('Todos');
+      setThermalFuelFilter('Todos');
+      setPipelineClassFilter('Todas');
+      setActivePipelineKinds(DEFAULT_PIPELINE_KINDS);
+      setActiveFacilityTypes(DEFAULT_FACILITY_TYPES);
+      setSelectedRegion('Todas');
+      setSelectedCorridor('all');
+      switch (preset) {
+        case 'gas-centros':
+          handleCorridorChange('sudeste-nts');
+          break;
+        case 'gasodutos-transporte':
+          setPipelineClassFilter('transporte');
+          setActivePipelineKinds({ gasoduto: true, oleoduto: false });
+          triggerCamera(REGION_BOUNDS.Todas.center, REGION_BOUNDS.Todas.zoom);
+          break;
+        case 'oleodutos-refinarias':
+          setActivePipelineKinds({ gasoduto: false, oleoduto: true });
+          setActiveFacilityTypes({ ...DEFAULT_FACILITY_TYPES, refinaria: true });
+          triggerCamera(REGION_BOUNDS.Todas.center, REGION_BOUNDS.Todas.zoom);
+          break;
+        case 'terminais':
+          setActiveFacilityTypes({
+            refinaria: false, ponto_entrega: false, processamento_gas: false,
+            termeletrica: false, estacao_compressao: false,
+            terminal_exportacao: true, plataforma_offshore: false,
+            ponto_internacional: true,
+          });
+          triggerCamera(REGION_BOUNDS.Todas.center, REGION_BOUNDS.Todas.zoom);
+          break;
+        case 'sudeste':
+          handleRegionChange('Sudeste');
+          break;
+        case 'offshore':
+          handleCorridorChange('offshore-bacias');
+          break;
+        case 'nordeste':
+          handleCorridorChange('nordeste-tag');
+          break;
+        case 'arco-norte':
+          handleRegionChange('Norte');
+          break;
+      }
+    },
+    [handleCorridorChange, handleRegionChange, triggerCamera]
+  );
+
   const handleOpen3DPlatform = useCallback((node: InfrastructureNode) => {
     setSelected3DNodeId(node.id);
     setActiveView('plataformas3d');
@@ -820,6 +912,24 @@ export default function App() {
           <MethodologicalNote />
           <button
             type="button"
+            onClick={handleCopyLink}
+            className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0"
+            title="Copiar link deste recorte"
+          >
+            <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="hidden md:inline">{linkCopied ? 'Link copiado' : 'Copiar link'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0"
+            title="Exportar o recorte filtrado em CSV, com fontes e nota metodológica"
+          >
+            <Download className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="hidden md:inline">Exportar CSV</span>
+          </button>
+          <button
+            type="button"
             onClick={() => {
               setActiveView('mapa');
               handleResetFilters();
@@ -858,6 +968,8 @@ export default function App() {
           </button>
         ))}
       </div>
+
+      {activeView === 'mapa' && <QuickQuestions onPreset={handleQuickPreset} />}
 
       {/* Main Split Workspace */}
       <div className="flex-1 flex min-h-0 relative">
