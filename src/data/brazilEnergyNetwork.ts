@@ -3702,7 +3702,7 @@ export const INFRASTRUCTURE_NODES: InfrastructureNode[] = [
     position: { lat: -22.58, lng: -40.15 },
     corridorIds: ['offshore-bacias', 'sudeste-nts'],
     connectedPipelineIds: ['gas-presal-rota2-3'],
-    connectedNodeIds: ['pe-cabiunas', 'te-porto-acu'],
+    connectedNodeIds: ['pe-cabiunas', 'te-porto-acu', 'off-barracuda-caratinga'],
     description:
       'Polo clássico da Bacia de Campos com grandes plataformas semissubmersíveis de produção (P-40, P-51, P-55, P-56), FPSOs (P-54, P-62) e novos FPSOs de revitalização (Anna Nery e Anita Garibaldi) ligados a Cabiúnas. A P-52 (Roncador) está com a produção parada desde out/2025 e o reinício foi adiado, fora da lista ANP de unidades em operação (nov/2026).',
     status:
@@ -3727,6 +3727,40 @@ export const INFRASTRUCTURE_NODES: InfrastructureNode[] = [
       offloadingMethod: 'Oleodutos & Gasodutos Submarinos para Cabiúnas/Macaé',
       subseaDetails:
         'Plataformas semissubmersíveis com colunas de estabilidade, pontões submersos, ancoragem taut-leg e risers de exportação direta para terra.',
+    },
+  },
+  {
+    id: 'off-barracuda-caratinga',
+    name: 'Campos de Barracuda e Caratinga (P-43 & P-48)',
+    shortName: 'Barracuda / Caratinga',
+    type: 'plataforma_offshore',
+    region: 'Sudeste',
+    state: 'RJ',
+    municipality: 'Offshore Bacia de Campos (Macaé)',
+    operator: 'Petrobras',
+    capacityLabel: '300 kbpd · 12 MMm³/dia',
+    fuelOrProduct: 'Petróleo & Gás Natural (FPSOs P-43 e P-48)',
+    position: { lat: -22.64, lng: -40.27 },
+    corridorIds: ['offshore-bacias', 'sudeste-nts'],
+    connectedPipelineIds: [],
+    connectedNodeIds: ['off-campos-semi', 'pe-cabiunas'],
+    description:
+      'Complexo de águas profundas da Bacia de Campos atendido por dois FPSOs convertidos de VLCC: P-43 (Barracuda, em produção desde dez/2004) e P-48 (Caratinga, desde fev/2005), cada um com capacidade nominal de 150 mil barris/dia de óleo e 6 MMm³/dia de gás. Ambas constam da lista ANP de unidades em operação (nov/2026), vinculadas conjuntamente aos campos de Barracuda e Caratinga. O óleo escoa por navio aliviador; o gás de exportação integra-se ao sistema de escoamento da Bacia de Campos via PNA-1 (Namorado) — trecho não desenhado como duto neste atlas.',
+    status:
+      'Em operação — P-43 e P-48 na lista ANP de unidades em operação (nov/2026)',
+    baseDate: '2026-11',
+    sourceUrl:
+      'https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/fase-de-desenvolvimento-e-producao',
+    offshoreSpec: {
+      basin: 'Bacia de Campos',
+      waterDepthM: '800 m (P-43) · 1.032 m (P-48)',
+      archetype: 'fpso',
+      platforms: ['P-43 (Barracuda)', 'P-48 (Caratinga)'],
+      hasDirectPipelineToShore: true,
+      offloadingMethod:
+        'Navio Aliviador (Óleo) + Gasoduto de Exportação via PNA-1/Namorado (Gás)',
+      subseaDetails:
+        'Poços submarinos interligados aos dois FPSOs, separados por cerca de 12,5 km; óleo armazenado e transferido por navio aliviador e gás de exportação conectado via PLET/PLEM e gasoduto à PNA-1 (Namorado), integrando o sistema de escoamento da Bacia de Campos em direção a Cabiúnas.',
     },
   },
   {

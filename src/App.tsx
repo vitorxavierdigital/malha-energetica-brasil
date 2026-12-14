@@ -71,6 +71,34 @@ const DEFAULT_PIPELINE_KINDS: Record<PipelineKind, boolean> = {
   oleoduto: true,
 };
 
+// Busca de instalações: além de nome/município/operadora, casa as unidades
+// nomeadas na ficha offshore (ex.: "Anna Nery", "P-48") e ignora hífen e
+// espaço na sigla (ex.: "p48" encontra "P-48").
+function nodeMatchesSearch(n: InfrastructureNode, q: string): boolean {
+  const compact = (s: string) => s.toLowerCase().replace(/[\s-]/g, '');
+  const qc = compact(q);
+  return (
+    n.name.toLowerCase().includes(q) ||
+    n.shortName.toLowerCase().includes(q) ||
+    n.municipality.toLowerCase().includes(q) ||
+    n.state.toLowerCase().includes(q) ||
+    n.operator.toLowerCase().includes(q) ||
+    n.fuelOrProduct.toLowerCase().includes(q) ||
+    compact(n.name).includes(qc) ||
+    compact(n.shortName).includes(qc) ||
+    Boolean(
+      n.offshoreSpec?.platforms.some(
+        (p) => p.toLowerCase().includes(q) || compact(p).includes(qc)
+      )
+    ) ||
+    Boolean(
+      n.thermalSupply &&
+        (n.thermalSupply.primarySource.toLowerCase().includes(q) ||
+          n.thermalSupply.mode.toLowerCase().includes(q))
+    )
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Links compartilháveis: o estado selecionado é refletido nos parâmetros da
 // URL (ex.: ?regiao=Nordeste&ativo=ute-termoacu), para compartilhar um
@@ -518,21 +546,7 @@ export default function App() {
         );
         if (scope !== operatorFilter) return false;
       }
-      if (q) {
-        const match =
-          n.name.toLowerCase().includes(q) ||
-          n.shortName.toLowerCase().includes(q) ||
-          n.municipality.toLowerCase().includes(q) ||
-          n.state.toLowerCase().includes(q) ||
-          n.operator.toLowerCase().includes(q) ||
-          n.fuelOrProduct.toLowerCase().includes(q) ||
-          Boolean(
-            n.thermalSupply &&
-              (n.thermalSupply.primarySource.toLowerCase().includes(q) ||
-                n.thermalSupply.mode.toLowerCase().includes(q))
-          );
-        if (!match) return false;
-      }
+      if (q && !nodeMatchesSearch(n, q)) return false;
       return true;
     });
   }, [
@@ -573,15 +587,7 @@ export default function App() {
         );
         if (scope !== operatorFilter) return;
       }
-      if (q) {
-        const match =
-          n.name.toLowerCase().includes(q) ||
-          n.shortName.toLowerCase().includes(q) ||
-          n.municipality.toLowerCase().includes(q) ||
-          n.state.toLowerCase().includes(q) ||
-          n.operator.toLowerCase().includes(q);
-        if (!match) return;
-      }
+      if (q && !nodeMatchesSearch(n, q)) return;
       counts[n.type] += 1;
     });
     return counts;
