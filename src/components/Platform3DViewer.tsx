@@ -39,8 +39,8 @@ const CAMERA_PRESETS: CameraPreset[] = [
     label: 'Vista Geral',
     // Levemente mais aberta e deslocada para a popa, para o navio
     // aliviador em tandem entrar inteiro no quadro.
-    position: [25, 13.5, 25],
-    target: [-2.5, -0.5, 1.5],
+    position: [27, 15, 27],
+    target: [-2, 0, 2],
   },
   {
     id: 'topsides',
@@ -734,7 +734,8 @@ export const Platform3DViewer: React.FC<Platform3DViewerProps> = ({
                   htmlFor="offshore-field-select"
                   className="block text-[11px] font-medium text-slate-400 mb-1"
                 >
-                  Campo / Polo Petrobras & Bacias (15 unidades 3D)
+                  Campo / Polo Petrobras & Bacias ({offshoreNodes.length}{' '}
+                  agrupamentos 3D)
                 </label>
                 <select
                   id="offshore-field-select"
