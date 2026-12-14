@@ -3764,6 +3764,108 @@ export const INFRASTRUCTURE_NODES: InfrastructureNode[] = [
     },
   },
   {
+    id: 'off-albacora',
+    name: 'Campo de Albacora (P-25 & P-31)',
+    shortName: 'Albacora',
+    type: 'plataforma_offshore',
+    region: 'Sudeste',
+    state: 'RJ',
+    municipality: 'Offshore Bacia de Campos (Macaé)',
+    operator: 'Petrobras',
+    capacityLabel: 'P-25 100 kbpd · P-31 200 kbpd (não somáveis)',
+    fuelOrProduct: 'Petróleo & Gás Natural (Semissubmersível P-25 e FPSO P-31)',
+    position: { lat: -22.12, lng: -39.94 },
+    corridorIds: ['offshore-bacias', 'sudeste-nts'],
+    connectedPipelineIds: [],
+    connectedNodeIds: ['off-garoupa', 'pe-cabiunas'],
+    description:
+      'Campo pioneiro de águas profundas da Bacia de Campos, a cerca de 110 km a leste do Cabo de São Tomé, produzido pela semissubmersível P-25 (desde 1996) e pelo FPSO P-31. As capacidades nominais não se somam: a P-31 processa também o óleo transferido da P-25 por oleoduto, e o óleo final escoa por navio aliviador. O gás de exportação segue por gasodutos via PLEMs até a PGP-1 (Garoupa), integrando o sistema da Bacia de Campos em direção a Cabiúnas — trechos não desenhados como dutos neste atlas. Ambas constam da lista ANP de unidades em operação (nov/2026). O FPSO Forte (PRIO), que atende Albacora/Albacora Leste, consta do cadastro completo no Atlântico Offshore.',
+    status:
+      'Em operação — P-25 e P-31 na lista ANP de unidades em operação (nov/2026)',
+    baseDate: '2026-11',
+    sourceUrl:
+      'https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/fase-de-desenvolvimento-e-producao',
+    offshoreSpec: {
+      basin: 'Bacia de Campos',
+      waterDepthM: '570 m (P-25) · 325 m (P-31)',
+      archetype: 'fpso',
+      platforms: ['P-25 (Albacora)', 'P-31 (Albacora)'],
+      hasDirectPipelineToShore: true,
+      offloadingMethod:
+        'Navio Aliviador (Óleo, via P-31) + Gasodutos via PGP-1/Garoupa (Gás)',
+      subseaDetails:
+        'Poços submarinos e manifolds interligados à P-25 e à P-31; óleo da P-25 transferido por oleoduto à P-31 para armazenamento e offloading, e gás exportado via PLEMs de Albacora até a plataforma central de Garoupa (PGP-1).',
+    },
+  },
+  {
+    id: 'off-espadarte-tartaruga-verde',
+    name: 'Campos de Espadarte e Tartaruga Verde (FPSO Cidade de Campos dos Goytacazes)',
+    shortName: 'Espadarte / Tartaruga Verde',
+    type: 'plataforma_offshore',
+    region: 'Sudeste',
+    state: 'RJ',
+    municipality: 'Offshore Bacia de Campos (Macaé)',
+    operator: 'Petrobras',
+    capacityLabel: '150 kbpd · 5 MMm³/dia (projeto)',
+    fuelOrProduct:
+      'Petróleo & Gás Natural (FPSO Cidade de Campos dos Goytacazes)',
+    position: { lat: -22.95, lng: -40.73 },
+    corridorIds: ['offshore-bacias', 'sudeste-nts'],
+    connectedPipelineIds: [],
+    connectedNodeIds: ['pe-cabiunas'],
+    description:
+      'Porção sul da Bacia de Campos, em lâmina d’água de aproximadamente 700 a 1.620 m, produzida desde 2018 pelo FPSO Cidade de Campos dos Goytacazes, que atende Tartaruga Verde, Tartaruga Verde Sudoeste e o Módulo III de Espadarte. Capacidade de projeto de 150 mil barris/dia de óleo e 5 MMm³/dia de gás (plano de desenvolvimento ANP; o cadastro de unidades registra 3,3 MMm³/dia de gás). O óleo escoa por navio aliviador e o gás excedente pelo gasoduto de Enchova até o Terminal de Cabiúnas — trecho não desenhado como duto neste atlas. A unidade consta da lista ANP de unidades em operação (nov/2026).',
+    status:
+      'Em operação — FPSO Cidade de Campos dos Goytacazes na lista ANP de unidades em operação (nov/2026)',
+    baseDate: '2026-11',
+    sourceUrl:
+      'https://www.gov.br/anp/pt-br/assuntos/exploracao-e-producao-de-oleo-e-gas/desenvolvimento-e-producao/pd/sumario-executivo-externo-tartaruga-verde.pdf',
+    offshoreSpec: {
+      basin: 'Bacia de Campos',
+      waterDepthM: '765 m (FPSO) · campos entre 700 e 1.620 m',
+      archetype: 'fpso',
+      platforms: ['FPSO Cidade de Campos dos Goytacazes'],
+      hasDirectPipelineToShore: true,
+      offloadingMethod:
+        'Navio Aliviador (Óleo) + Gasoduto de Enchova até Cabiúnas (Gás)',
+      subseaDetails:
+        'Poços submarinos de Tartaruga Verde e do Módulo III de Espadarte interligados ao FPSO em amarração spread mooring; óleo armazenado e transferido por navio aliviador e gás excedente exportado pela malha de gasodutos da Bacia de Campos via Enchova.',
+    },
+  },
+  {
+    id: 'off-garoupa',
+    name: 'Campo de Garoupa (PGP-1)',
+    shortName: 'Garoupa (PGP-1)',
+    type: 'plataforma_offshore',
+    region: 'Sudeste',
+    state: 'RJ',
+    municipality: 'Offshore Bacia de Campos (Macaé)',
+    operator: 'Petrobras',
+    capacityLabel: '57 kbpd · 3 MMm³/dia (cadastro ANP)',
+    fuelOrProduct: 'Petróleo & Gás Natural (Plataforma Fixa PGP-1)',
+    position: { lat: -22.37, lng: -40.42 },
+    corridorIds: ['offshore-bacias', 'sudeste-nts'],
+    connectedPipelineIds: [],
+    connectedNodeIds: ['off-albacora', 'pe-cabiunas'],
+    description:
+      'Plataforma fixa central de águas rasas da Bacia de Campos, em lâmina d’água de 120 m a cerca de 75 km do Cabo de São Tomé, em produção desde 1979. Além do próprio campo, a PGP-1 historicamente recebeu e tratou a produção de outras plataformas do polo (capacidade de processamento de cerca de 200 mil barris/dia no plano de desenvolvimento de 2015; o cadastro ANP de unidades registra 57 mil barris/dia e 3 MMm³/dia de gás). Sem armazenamento: o óleo tratado segue por oleoduto para Barra do Furado e o Terminal de Cabiúnas, e o gás excedente é exportado por gasoduto — trechos não desenhados como dutos neste atlas. A unidade consta da lista ANP de unidades em operação (nov/2026).',
+    status:
+      'Em operação — Plataforma de Garoupa (PGP-1) na lista ANP de unidades em operação (nov/2026)',
+    baseDate: '2026-11',
+    sourceUrl:
+      'https://www.gov.br/anp/pt-br/assuntos/exploracao-e-producao-de-oleo-e-gas/desenvolvimento-e-producao/pd/garoupa.pdf',
+    offshoreSpec: {
+      basin: 'Bacia de Campos',
+      waterDepthM: '120 m',
+      archetype: 'fixa_sem_fpso',
+      platforms: ['PGP-1 (Garoupa)'],
+      hasDirectPipelineToShore: true,
+      offloadingMethod: 'Oleoduto e Gasoduto para Barra do Furado/Cabiúnas',
+      subseaDetails:
+        'Plataforma fixa tipo jaqueta com completação seca e poços direcionais; planta de processamento primário que também recebe produção de plataformas vizinhas por oleodutos, com exportação direta para terra.',
+    },
+  },
+  {
     id: 'off-camamu-manati',
     name: 'Bacia de Camamu (BA) — Campo de Manati (PMNT-1)',
     shortName: 'Camamu / Manati',
