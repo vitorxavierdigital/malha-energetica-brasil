@@ -3690,7 +3690,7 @@ export const INFRASTRUCTURE_NODES: InfrastructureNode[] = [
   },
   {
     id: 'off-campos-semi',
-    name: 'Bacia de Campos Central — Semissubmersíveis e FPSOs (Marlim / Roncador: P-40, P-51, P-54, P-55, P-56, P-62)',
+    name: 'Bacia de Campos Central — Semissubmersíveis e FPSOs (Marlim / Roncador: P-40, P-51, P-53, P-54, P-55, P-56, P-62)',
     shortName: 'Campos (Marlim/Roncador)',
     type: 'plataforma_offshore',
     region: 'Sudeste',
@@ -3704,7 +3704,7 @@ export const INFRASTRUCTURE_NODES: InfrastructureNode[] = [
     connectedPipelineIds: ['gas-presal-rota2-3'],
     connectedNodeIds: ['pe-cabiunas', 'te-porto-acu', 'off-barracuda-caratinga'],
     description:
-      'Polo clássico da Bacia de Campos com grandes plataformas semissubmersíveis de produção (P-40, P-51, P-55, P-56), FPSOs (P-54, P-62) e novos FPSOs de revitalização (Anna Nery e Anita Garibaldi) ligados a Cabiúnas. A P-52 (Roncador) está com a produção parada desde out/2025 e o reinício foi adiado, fora da lista ANP de unidades em operação (nov/2026).',
+      'Polo clássico da Bacia de Campos com grandes plataformas semissubmersíveis de produção (P-40, P-51, P-55, P-56), FPSOs (P-53 em Marlim Leste, P-54, P-62) e novos FPSOs de revitalização (Anna Nery e Anita Garibaldi) ligados a Cabiúnas. A P-52 (Roncador) está com a produção parada desde out/2025 e o reinício foi adiado, fora da lista ANP de unidades em operação (nov/2026).',
     status:
       'Em operação (agrupamento); P-52 parada desde out/2025, reinício adiado — ausente da lista ANP de unidades em operação (nov/2026)',
     baseDate: '2026-09',
@@ -3716,6 +3716,7 @@ export const INFRASTRUCTURE_NODES: InfrastructureNode[] = [
       platforms: [
         'P-40 (Marlim)',
         'P-51 (Marlim Sul)',
+        'P-53 (Marlim Leste)',
         'P-54 (Roncador)',
         'P-55 (Roncador)',
         'P-56 (Marlim Sul)',
