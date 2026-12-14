@@ -3866,6 +3866,44 @@ export const INFRASTRUCTURE_NODES: InfrastructureNode[] = [
     },
   },
   {
+    id: 'off-pescada-arabaiana',
+    name: 'Polo Pescada — Bacia Potiguar (Pescada 1B, Pescada 2 & Arabaiana 1)',
+    shortName: 'Pescada / Arabaiana',
+    type: 'plataforma_offshore',
+    region: 'Nordeste',
+    state: 'RN',
+    municipality: 'Offshore Bacia Potiguar (Guamaré)',
+    operator: 'Brava Energia',
+    capacityLabel: 'Gás e condensado · capacidade Não confirmado',
+    fuelOrProduct: 'Gás Natural & Condensado (Plataformas Fixas)',
+    position: { lat: -4.8, lng: -36.55 },
+    corridorIds: ['offshore-bacias', 'nordeste-tag'],
+    connectedPipelineIds: [],
+    connectedNodeIds: ['upgn-guamare', 'ref-potiguar'],
+    description:
+      'Polo maduro de gás e condensado em águas rasas da Bacia Potiguar, a cerca de 31 km da costa do Rio Grande do Norte, descoberto em 1980 e em produção desde 1999. As plataformas fixas Pescada 1B, Pescada 2 e Arabaiana 1 constam da lista ANP de unidades em operação (nov/2026); a produção do polo converge para a plataforma central PPE-1A e segue por duto submarino multifásico de 26 polegadas e cerca de 73 km até o Ativo Industrial de Guamaré, onde é tratada e processada — trecho não desenhado como duto neste atlas. Em novembro de 2026, a Brava Energia concluiu a aquisição dos 65% remanescentes da Petrobras nos campos de Pescada, Arabaiana e Dentão, passando a deter 100% do polo e a assumir a operação.',
+    status:
+      'Em operação — Pescada 1B, Pescada 2 e Arabaiana 1 na lista ANP de unidades em operação (nov/2026); operação assumida pela Brava Energia em nov/2026',
+    baseDate: '2026-11',
+    sourceUrl:
+      'https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/fase-de-desenvolvimento-e-producao',
+    offshoreSpec: {
+      basin: 'Bacia Potiguar',
+      waterDepthM: 'Cerca de 20–25 m',
+      archetype: 'fixa_sem_fpso',
+      platforms: [
+        'Pescada 1B (PPE-1B)',
+        'Pescada 2 (PPE-2)',
+        'Arabaiana 1 (PARB-1)',
+      ],
+      hasDirectPipelineToShore: true,
+      offloadingMethod:
+        'Duto Submarino Multifásico de 26" × 73 km da PPE-1A até Guamaré',
+      subseaDetails:
+        'Plataformas fixas de águas rasas interligadas à plataforma central PPE-1A; sem tratamento offshore, o gás e o condensado escoam em fluxo multifásico para separação, tratamento e processamento no Ativo Industrial de Guamaré.',
+    },
+  },
+  {
     id: 'off-camamu-manati',
     name: 'Bacia de Camamu (BA) — Campo de Manati (PMNT-1)',
     shortName: 'Camamu / Manati',

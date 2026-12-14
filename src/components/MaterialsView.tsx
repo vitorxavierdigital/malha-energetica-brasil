@@ -162,7 +162,7 @@ export const MaterialsView: React.FC = () => {
             O que o atlas mostra
           </h3>
           <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-            O cadastro traz 50 dutos, 16.682 km de extensão e 159 unidades —
+            O cadastro traz 50 dutos, 16.682 km de extensão e 160 unidades —
             refinarias, polos de processamento de gás, pontos de entrega,
             termelétricas, estações de compressão, terminais e plataformas
             offshore. O
