@@ -871,7 +871,7 @@ export const PIPELINES: PipelineSegment[] = [
     status: 'Em Operação',
     corridorId: 'norte-amazonico',
     description:
-      'Oleoduto amazônico para escoamento de petróleo leve e GLP de Urucu até o Terminal Aquaviário do Solimões (TESOL) em Coari, seguindo por navio-tanque à REMAN.',
+      'Oleoduto amazônico para escoamento de petróleo leve e GLP de Urucu até o Terminal Aquaviário do Solimões (TESOL) em Coari, seguindo por navio-tanque à REAM.',
     path: [
       { lat: -4.875, lng: -65.344 },
       { lat: -4.45, lng: -64.25 },
@@ -2141,7 +2141,7 @@ export const INFRASTRUCTURE_NODES: InfrastructureNode[] = [
   },
   {
     id: 'ref-reman',
-    name: 'Refinaria da Amazônia (REAM / ex-REMAN)',
+    name: 'Refinaria Isaac Sabbá (REAM)',
     shortName: 'REAM',
     type: 'refinaria',
     region: 'Norte',
@@ -5601,7 +5601,7 @@ export const INFRASTRUCTURE_NODES: InfrastructureNode[] = [
     thermalFuel: 'Óleo Combustível / Diesel',
     thermalSupply: {
       mode: 'Óleo Combustível / Diesel (Duto / Cabotagem)',
-      primarySource: 'Hidrovia do Rio Madeira (Barcaças desde Manaus/REMAN)',
+      primarySource: 'Hidrovia do Rio Madeira (Barcaças desde Manaus/REAM)',
       interconnectionNote:
         'Sem gasoduto na região: abastecida por comboios de balsas-tanque navegando pelo Rio Madeira a partir das bases de refino em Manaus e Itacoatiara.',
       logisticsLabel: 'Corredor Fluvial Rio Madeira (Manaus → Porto Velho)',
@@ -5638,7 +5638,7 @@ export const INFRASTRUCTURE_NODES: InfrastructureNode[] = [
     thermalFuel: 'Óleo Combustível / Diesel',
     thermalSupply: {
       mode: 'Óleo Combustível / Diesel (Duto / Cabotagem)',
-      primarySource: 'Hidrovia do Rio Madeira (Barcaças desde Manaus/REMAN)',
+      primarySource: 'Hidrovia do Rio Madeira (Barcaças desde Manaus/REAM)',
       interconnectionNote:
         'Sem gasoduto na região: abastecida por comboios de balsas-tanque navegando pelo Rio Madeira a partir das bases de refino em Manaus e Itacoatiara.',
       logisticsLabel: 'Corredor Fluvial Rio Madeira (Manaus → Porto Velho)',
