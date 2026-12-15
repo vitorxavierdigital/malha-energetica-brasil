@@ -2087,7 +2087,7 @@ export const INFRASTRUCTURE_NODES: InfrastructureNode[] = [
   },
   {
     id: 'ref-mataripe',
-    name: 'Refinaria de Mataripe (RLAM)',
+    name: 'Refinaria de Mataripe',
     shortName: 'Mataripe',
     type: 'refinaria',
     region: 'Nordeste',
