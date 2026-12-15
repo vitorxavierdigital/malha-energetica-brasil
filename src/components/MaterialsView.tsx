@@ -182,6 +182,48 @@ export const MaterialsView: React.FC = () => {
             </a>
           </p>
         </section>
+
+        <section className="bg-white border border-slate-200 rounded-lg p-5">
+          <h2 className="text-sm font-semibold text-slate-900">
+            Ecossistema de Inteligência Energética Brasil
+          </h2>
+          <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+            A Malha Energética Brasil é o pilar de infraestrutura de uma
+            tríade de leitura do sistema energético brasileiro: o{' '}
+            <a
+              href="https://atlantico-offshore.pages.dev/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-sky-700 hover:text-sky-900"
+            >
+              Atlântico Offshore
+            </a>{' '}
+            cobre a exploração e a produção de petróleo e gás; esta Malha
+            cobre a infraestrutura, o escoamento, o transporte e os
+            terminais internos; e o Observatório dos Fluxos Energéticos
+            Brasil, em desenvolvimento, cobrirá a importação, a exportação
+            e os corredores internacionais de petróleo, gás e combustíveis.
+          </p>
+          <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+            Produção, infraestrutura e comércio internacional são três
+            leituras do mesmo sistema. O Estudo 04 dos Cadernos de
+            Inteligência Estratégica, sobre refino, diesel, QAV e segurança
+            de suprimentos, já está publicado e antecipa a leitura do
+            Observatório.
+          </p>
+          <p className="mt-4">
+            <a
+              href="https://doi.org/10.5281/zenodo.25216343"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-sky-700 hover:text-sky-900"
+            >
+              Estudo 04 — Brasil e os Fluxos Internacionais de Combustíveis
+              (DOI)
+              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+            </a>
+          </p>
+        </section>
       </div>
     </div>
   );
